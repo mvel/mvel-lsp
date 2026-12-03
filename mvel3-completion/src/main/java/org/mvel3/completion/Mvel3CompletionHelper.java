@@ -100,7 +100,7 @@ public class Mvel3CompletionHelper {
         int row = caretPosition == null ? -1 : caretPosition.getLine() + 1;
         int col = caretPosition == null ? -1 : caretPosition.getCharacter();
 
-        ParseTree parseTree = parser.compilationUnit();
+        ParseTree parseTree = parser.compilationunit();
         Integer caretTokenIndex = computeTokenIndex(parser, row, col);
 
         populateImportedClasses(parseTree);

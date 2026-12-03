@@ -6,6 +6,7 @@ import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionParams;
 import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -72,6 +73,7 @@ class Mvel3LspDocumentServiceTest {
         assertThat(completionItemStrings(result)).contains("println");
     }
 
+    @Disabled("NPE in mvel ParametersConverter: classType grammar rule swallows the parameter name in incomplete code. See https://github.com/mvel/mvel-lsp/issues/10")
     @Test
     void getCompletionItems_incompleteRule() {
         String mvelString = """
