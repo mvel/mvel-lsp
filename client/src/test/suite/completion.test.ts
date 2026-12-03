@@ -7,12 +7,12 @@ import * as vscode from 'vscode';
 import * as assert from 'assert';
 import { getDocUri, activate } from './helper';
 
-suite('Completion tests', () => {
+// Skipped: NPE in mvel ParametersConverter: classType grammar rule swallows the parameter name in incomplete code.
+// See https://github.com/mvel/mvel-lsp/issues/10
+suite.skip('Completion tests', () => {
 	const docUri = getDocUri('incomplete.mvel');
 
-	// Skipped: NPE in mvel ParametersConverter: classType grammar rule swallows the parameter name in incomplete code.
-	// See https://github.com/mvel/mvel-lsp/issues/10
-	test.skip('Completes "trimToSize" after ArrayList', async () => {
+	test('Completes "trimToSize" after ArrayList', async () => {
 		await testCompletion(docUri, new vscode.Position(7, 21), {
 			items: [
 				{ label: 'trimToSize', kind: vscode.CompletionItemKind.Method }
