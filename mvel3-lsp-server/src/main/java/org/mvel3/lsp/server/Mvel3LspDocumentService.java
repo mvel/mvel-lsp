@@ -4,11 +4,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
-import org.mvel3.completion.Mvel3CompletionHelper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.google.gson.JsonObject;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionList;
 import org.eclipse.lsp4j.CompletionParams;
@@ -16,11 +15,21 @@ import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidCloseTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
 import org.eclipse.lsp4j.DidSaveTextDocumentParams;
+import org.eclipse.lsp4j.Hover;
+import org.eclipse.lsp4j.HoverParams;
 import org.eclipse.lsp4j.MessageParams;
 import org.eclipse.lsp4j.MessageType;
 import org.eclipse.lsp4j.Position;
+import org.eclipse.lsp4j.SignatureHelp;
+import org.eclipse.lsp4j.SignatureHelpParams;
+import org.eclipse.lsp4j.TextDocumentPositionParams;
 import org.eclipse.lsp4j.jsonrpc.messages.Either;
 import org.eclipse.lsp4j.services.TextDocumentService;
+import org.mvel3.completion.Mvel3CompletionHelper;
+import org.mvel3.completion.Mvel3Document;
+import org.mvel3.completion.ProjectClasses;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import static org.mvel3.completion.Mvel3CompletionHelper.completionItemStrings;
 
@@ -28,7 +37,15 @@ public class Mvel3LspDocumentService implements TextDocumentService {
 
     private static final Logger logger = LoggerFactory.getLogger(Mvel3LspDocumentService.class);
 
+    /** The key under which a completion item carries the document that it was offered in. */
+    private static final String DOCUMENT = "document";
+
     private final Map<String, String> sourcesMap = new ConcurrentHashMap<>();
+    private final Map<String, Read> readDocuments = new ConcurrentHashMap<>();
+
+    /** A document that has been read, and what it was read from: it is good as long as that stays. */
+    private record Read(String text, ProjectClasses project, Mvel3Document document) {
+    }
 
     private final Mvel3LspServer server;
     private final DocumentChecker checker;
@@ -66,6 +83,47 @@ public class Mvel3LspDocumentService implements TextDocumentService {
         return CompletableFuture.supplyAsync(() -> Either.forLeft(attempt(() -> getCompletionItems(completionParams))));
     }
 
+    @Override
+    public CompletableFuture<CompletionItem> resolveCompletionItem(CompletionItem item) {
+        return CompletableFuture.supplyAsync(() -> {
+            String uri = item.getData() instanceof JsonObject data && data.has(DOCUMENT) ? data.get(DOCUMENT).getAsString() : "";
+            return new Mvel3CompletionHelper(server.getProjects().now(uri)).withDocumentation(item);
+        });
+    }
+
+    @Override
+    public CompletableFuture<Hover> hover(HoverParams params) {
+        return ask(params, document -> document.hover(params.getPosition()).orElse(null));
+    }
+
+    @Override
+    public CompletableFuture<SignatureHelp> signatureHelp(SignatureHelpParams params) {
+        return CompletableFuture.supplyAsync(() -> {
+            String uri = params.getTextDocument().getUri();
+            String text = sourcesMap.get(uri);
+            return text == null ? null
+                    : new Mvel3CompletionHelper(server.getProjects().now(uri)).getSignatureHelp(text, params.getPosition());
+        });
+    }
+
+    private <T> CompletableFuture<T> ask(TextDocumentPositionParams params, Function<Mvel3Document, T> question) {
+        return ask(params.getTextDocument().getUri(), question);
+    }
+
+    /** Asks something about a document, as it is now. The answer is null if the document is not open. */
+    private <T> CompletableFuture<T> ask(String uri, Function<Mvel3Document, T> question) {
+        return CompletableFuture.supplyAsync(() -> {
+            String text = sourcesMap.get(uri);
+            if (text == null) {
+                return null;
+            }
+            ProjectClasses project = server.getProjects().now(uri);
+            Read read = readDocuments.compute(uri, (key, last) -> last != null && last.text().equals(text) && last.project() == project
+                    ? last : new Read(text, project, new Mvel3Document(text, project)));
+            return question.apply(read.document());
+        });
+    }
+
     private <T> T attempt(Supplier<T> supplier) {
         try {
             return supplier.get();
@@ -86,6 +144,11 @@ public class Mvel3LspDocumentService implements TextDocumentService {
 
         Mvel3CompletionHelper helper = new Mvel3CompletionHelper(server.getProjects().now(uri));
         List<CompletionItem> completionItems = helper.getCompletionItems(text, caretPosition);
+        for (CompletionItem item : completionItems) {
+            if (item.getData() instanceof JsonObject data) {
+                data.addProperty(DOCUMENT, uri);
+            }
+        }
 
         // to the editor's output channel, not as a pop-up: completion is asked for at every dot
         server.getClient().logMessage(new MessageParams(MessageType.Log,
@@ -105,6 +168,7 @@ public class Mvel3LspDocumentService implements TextDocumentService {
         String uri = params.getTextDocument().getUri();
         logger.info("Document closed: {}", uri);
         sourcesMap.remove(uri);
+        readDocuments.remove(uri);
         checker.closed(uri);
     }
 

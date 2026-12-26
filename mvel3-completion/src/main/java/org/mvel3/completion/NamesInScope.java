@@ -1,9 +1,13 @@
 package org.mvel3.completion;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import com.github.javaparser.ast.AccessSpecifier;
 import com.github.javaparser.ast.Node;
@@ -73,25 +77,57 @@ final class NamesInScope {
 
     private final TypeSolver typeSolver;
     private final Node place;
-    private final Map<String, CompletionItem> byName = new LinkedHashMap<>();
+    /** The one name that is looked for, or null for all. */
+    private final String wanted;
+    private final Map<String, Found> byName = new LinkedHashMap<>();
     /** Whether something static is between the place and the type that is being looked at. */
     private boolean staticContext;
     private int inferredTypes;
 
-    private NamesInScope(Node place, TypeSolver typeSolver) {
+    /**
+     * A name and what declares it.
+     *
+     * @param type        the type of a variable or a field, the parameters and the result of a method; may be null
+     * @param declaration the name where it is declared in the document, or null if it is inherited
+     * @param inherited   the member that is inherited, or null
+     */
+    record Found(String name, CompletionItemKind kind, String type, SimpleName declaration, Member inherited) {
+    }
+
+    private NamesInScope(Node place, String wanted, TypeSolver typeSolver) {
         this.place = place;
+        this.wanted = wanted;
         this.typeSolver = typeSolver;
     }
 
     /** @param place a node in a tree that JavaParser's symbol solver can work on */
     static List<CompletionItem> at(Node place, TypeSolver typeSolver) {
-        NamesInScope names = new NamesInScope(place, typeSolver);
+        List<CompletionItem> items = new ArrayList<>();
+        for (Found found : new NamesInScope(place, null, typeSolver).collect()) {
+            CompletionItem item = Mvel3CompletionHelper.createCompletionItem(found.name(), found.kind());
+            item.setDetail(found.type());
+            // the nearest first, and all of them before keywords and types
+            item.setSortText("!1%05d".formatted(items.size()));
+            if (found.inherited() != null) {
+                found.inherited().describe(item);
+            }
+            items.add(item);
+        }
+        return items;
+    }
+
+    /** The variable or the field that a name stands for at a place. */
+    static Optional<Found> find(Node place, String name, TypeSolver typeSolver) {
+        return new NamesInScope(place, name, typeSolver).collect().stream().findFirst();
+    }
+
+    private Collection<Found> collect() {
         Node child = place;
         for (Node node = place.getParentNode().orElse(null); node != null; node = node.getParentNode().orElse(null)) {
-            names.declaredBy(node, child);
+            declaredBy(node, child);
             child = node;
         }
-        return new ArrayList<>(names.byName.values());
+        return byName.values();
     }
 
     /** Adds what a node declares for one of its children, the one that the place is in. */
@@ -201,10 +237,7 @@ final class NamesInScope {
 
     private void variable(SimpleName name, Type type) {
         String text = name.getIdentifier();
-        if (!isWritten(text) || byName.containsKey(text)) {
-            return;
-        }
-        add(text, CompletionItemKind.Variable, typeOf(text, type));
+        add(text, CompletionItemKind.Variable, () -> typeOf(text, type), name, null);
     }
 
     /** Whether a name is one that the document has and that can be used: {@code _} cannot. */
@@ -261,11 +294,11 @@ final class NamesInScope {
     private void type(TypeDeclaration<?> type) {
         if (type instanceof RecordDeclaration record && !staticContext) {
             record.getParameters().forEach(component -> add(component.getNameAsString(), CompletionItemKind.Field,
-                    MemberItems.withoutPackages(component.getType().asString())));
+                    () -> MemberItems.withoutPackages(component.getType().asString()), component.getName(), null));
         }
         if (type instanceof EnumDeclaration enumeration) {
             for (EnumConstantDeclaration constant : enumeration.getEntries()) {
-                add(constant.getNameAsString(), CompletionItemKind.EnumMember, enumeration.getNameAsString());
+                add(constant.getNameAsString(), CompletionItemKind.EnumMember, enumeration::getNameAsString, constant.getName(), null);
             }
         }
         members(type.getMembers());
@@ -283,14 +316,14 @@ final class NamesInScope {
                 for (VariableDeclarator declarator : field.getVariables()) {
                     if (!declarator.isAncestorOf(place)) {
                         add(declarator.getNameAsString(), CompletionItemKind.Field,
-                                MemberItems.withoutPackages(declarator.getType().asString()));
+                                () -> MemberItems.withoutPackages(declarator.getType().asString()), declarator.getName(), null);
                     }
                 }
             } else if (member instanceof MethodDeclaration method && (method.isStatic() || !staticContext)) {
-                List<String> parameters = method.getParameters().stream()
-                        .map(parameter -> MemberItems.withoutPackages(parameter.getType().asString())).toList();
-                add(method.getNameAsString(), CompletionItemKind.Method, "(" + String.join(", ", parameters) + ") : "
-                        + MemberItems.withoutPackages(method.getType().asString()));
+                add(method.getNameAsString(), CompletionItemKind.Method, () -> method.getParameters().stream()
+                        .map(parameter -> MemberItems.withoutPackages(parameter.getType().asString()))
+                        .collect(Collectors.joining(", ", "(", ") : "))
+                        + MemberItems.withoutPackages(method.getType().asString()), method.getName(), null);
             }
         }
     }
@@ -309,13 +342,13 @@ final class NamesInScope {
             try {
                 for (ResolvedFieldDeclaration field : ancestor.getDeclaredFields()) {
                     if (isInherited(field.accessSpecifier()) && (field.isStatic() || !staticContext)) {
-                        add(field.getName(), CompletionItemKind.Field, MemberItems.describe(ancestor, field));
+                        add(field.getName(), CompletionItemKind.Field, () -> MemberItems.describe(ancestor, field), null, Member.of(field));
                     }
                 }
                 for (ResolvedMethodDeclaration method : ancestor.getDeclaredMethods().stream().map(used -> used.getDeclaration()).toList()) {
                     if ((isInherited(method.accessSpecifier()) || method.declaringType().isInterface())
                             && (method.isStatic() || !staticContext)) {
-                        add(method.getName(), CompletionItemKind.Method, MemberItems.describe(ancestor, method));
+                        add(method.getName(), CompletionItemKind.Method, () -> MemberItems.describe(ancestor, method), null, Member.of(method));
                     }
                 }
             } catch (RuntimeException e) {
@@ -328,16 +361,12 @@ final class NamesInScope {
         return access == AccessSpecifier.PUBLIC || access == AccessSpecifier.PROTECTED;
     }
 
-    // ---- items ----------------------------------------------------------------------------------
+    // ---- what is found --------------------------------------------------------------------------
 
-    private void add(String name, CompletionItemKind kind, String detail) {
-        if (!isWritten(name) || name.contains("$") || byName.containsKey(name)) {
+    private void add(String name, CompletionItemKind kind, Supplier<String> type, SimpleName declaration, Member inherited) {
+        if (!isWritten(name) || name.contains("$") || byName.containsKey(name) || (wanted != null && (!wanted.equals(name) || kind == CompletionItemKind.Method))) {
             return;
         }
-        CompletionItem item = Mvel3CompletionHelper.createCompletionItem(name, kind);
-        item.setDetail(detail);
-        // the nearest first, and all of them before keywords and types, which are sorted by their label
-        item.setSortText("!1%05d".formatted(byName.size()));
-        byName.put(name, item);
+        byName.put(name, new Found(name, kind, type.get(), declaration, inherited));
     }
 }

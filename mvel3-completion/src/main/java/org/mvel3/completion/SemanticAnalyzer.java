@@ -3,6 +3,7 @@ package org.mvel3.completion;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -119,7 +120,7 @@ final class SemanticAnalyzer {
      * visitors when its class loads, which completion never causes. The registration is static, so
      * it is repeated before every analysis in case something else replaced it.
      */
-    private static void registerMvelVisitors() {
+    static void registerMvelVisitors() {
         CloneVisitor.setFactory(MvelCloneVisitor::new);
         EqualsVisitor.setFactory(MvelEqualsVisitor::new);
         HashCodeVisitor.setFactory(MvelHashCodeVisitor::new);
@@ -132,7 +133,7 @@ final class SemanticAnalyzer {
      * @param units versions of the document, each with {@link #MARKER} where the member is typed
      */
     Optional<Scope> scopeOfMarker(List<String> units) {
-        return firstAnswer(units, unit -> Optional.ofNullable(findScopeOfMarker(unit)).flatMap(this::resolve));
+        return inFirstUnit(units, unit -> Optional.ofNullable(findScopeOfMarker(unit)).flatMap(this::resolve));
     }
 
     /**
@@ -142,12 +143,12 @@ final class SemanticAnalyzer {
      * @param units versions of the document, each with {@link #MARKER} where a value is typed
      */
     List<CompletionItem> namesAtMarker(List<String> units) {
-        return firstAnswer(units, unit -> unit.findFirst(SimpleName.class, name -> isMarker(name.getIdentifier()))
+        return inFirstUnit(units, unit -> unit.findFirst(SimpleName.class, name -> isMarker(name.getIdentifier()))
                 .map(marker -> NamesInScope.at(marker, typeSolver))).orElseGet(List::of);
     }
 
     /** The answer from the first unit that parses and has one, or else from the best recovered one. */
-    private <T> Optional<T> firstAnswer(List<String> units, Function<CompilationUnit, Optional<T>> question) {
+    <T> Optional<T> inFirstUnit(List<String> units, Function<CompilationUnit, Optional<T>> question) {
         registerMvelVisitors();
 
         List<Parsed> recovered = new ArrayList<>();
@@ -204,12 +205,30 @@ final class SemanticAnalyzer {
         return new Parsed(unit, tree, errors[0]);
     }
 
+    /**
+     * The tree of the first compilation unit that parses, or else of the first one that can be made
+     * sense of. Every name that is written in the text knows its place ({@link SourceNames}).
+     */
+    Optional<CompilationUnit> firstTreeOf(List<String> units) {
+        registerMvelVisitors();
+        List<Parsed> parsed = units.stream().map(SemanticAnalyzer::parse).sorted(Comparator.comparing(Parsed::errors)).toList();
+        for (Parsed version : parsed) {
+            Optional<CompilationUnit> tree = answer(version, Optional::of);
+            if (tree.isPresent()) {
+                return tree;
+            }
+        }
+        return Optional.empty();
+    }
+
     private <T> Optional<T> answer(Parsed parsed, Function<CompilationUnit, Optional<T>> question) {
         try {
+            SourceNames.mark(parsed.tree(), new Positions(parsed.unit()));
             Node node = new Mvel3ToJavaParserVisitor(false).visit(parsed.tree());
             if (!(node instanceof CompilationUnit unit)) {
                 return Optional.empty();
             }
+            SourceNames.restore(unit);
             addImports(unit);
             plainNavigation(unit);
             flattenDestructuring(unit);
@@ -343,7 +362,7 @@ final class SemanticAnalyzer {
         return name.startsWith(MARKER);
     }
 
-    private Optional<Scope> resolve(Expression scope) {
+    Optional<Scope> resolve(Expression scope) {
         // 'Math.' and 'java.util.List.': a name that is no variable and that names a type.
         // A variable hides a type of the same name, so the variable is looked for first.
         String typeName = qualifiedName(scope);
