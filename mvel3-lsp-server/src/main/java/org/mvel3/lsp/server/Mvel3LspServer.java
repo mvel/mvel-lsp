@@ -9,6 +9,7 @@ import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.lsp4j.InitializeResult;
 import org.eclipse.lsp4j.MessageParams;
 import org.eclipse.lsp4j.MessageType;
+import org.eclipse.lsp4j.RenameOptions;
 import org.eclipse.lsp4j.ServerCapabilities;
 import org.eclipse.lsp4j.SignatureHelpOptions;
 import org.eclipse.lsp4j.TextDocumentSyncKind;
@@ -72,6 +73,11 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         completionOptions.setResolveProvider(true);
         initializeResult.getCapabilities().setCompletionProvider(completionOptions);
         initializeResult.getCapabilities().setHoverProvider(true);
+        initializeResult.getCapabilities().setDefinitionProvider(true);
+        initializeResult.getCapabilities().setReferencesProvider(true);
+        initializeResult.getCapabilities().setDocumentHighlightProvider(true);
+        initializeResult.getCapabilities().setDocumentSymbolProvider(true);
+        initializeResult.getCapabilities().setRenameProvider(new RenameOptions(true));
         initializeResult.getCapabilities().setSignatureHelpProvider(new SignatureHelpOptions(List.of("(", ","), List.of(")")));
 
         WorkspaceFoldersOptions workspaceFolders = new WorkspaceFoldersOptions();
