@@ -10,8 +10,9 @@ import * as vscode from 'vscode';
 // Import the language client, language client options and server options from VSCode language client.
 import {LanguageClient, LanguageClientOptions, ServerOptions, StreamInfo} from 'vscode-languageclient/node';
 import * as net from "net";
+import {javaExecutable, problemWith} from './java';
 
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
     console.log('on activate, your extension "mvel"....');
     let serverOptions: ServerOptions  | undefined = undefined;
 
@@ -39,23 +40,27 @@ export function activate(context: vscode.ExtensionContext) {
     } else {
         console.log('Starting without debug');
 
-        const javaHome = getJavaHome();
-
-        let executable: string = `java`;
-
-        if (javaHome) {
-            // If java home is available, compose a path
-            executable = path.join(javaHome, 'bin', 'java');
-        } else {
-            console.warn('java home is not found. Invoking java without path.');
-        }
-
         // path to the launcher.jar
         let serverJar = path.join(__dirname, "..", 'lib', 'mvel3-lsp-server-jar-with-dependencies.jar');
         if (fs.existsSync(serverJar)) {
             console.log(`${serverJar} exists`);
         } else {
             console.error(`${serverJar} does not exist : The extension won't work`);
+            vscode.window.showErrorMessage(`MVEL: the language server is missing (${serverJar}). Installing the extension again should help.`);
+            return;
+        }
+
+        const executable = javaExecutable(javaHomes());
+        console.log('java: ' + executable);
+        const problem = await problemWith(executable);
+        if (problem) {
+            console.error(problem);
+            // not awaited: the message stays until the user closes it
+            vscode.window.showErrorMessage(`${problem} Set 'mvel3.java.home' and reload the window.`, 'Open Settings').then((answer) => {
+                if (answer) {
+                    vscode.commands.executeCommand('workbench.action.openSettings', 'mvel3.java.home');
+                }
+            });
             return;
         }
         const args: string[] = ['-jar', serverJar];
@@ -102,29 +107,13 @@ export function deactivate() {
 	console.log('Your extension "mvel" is now deactivated!');
 }
 
-function getJavaHome() : string | undefined {
-
-    let javaHome: string | undefined;
-
-    javaHome = vscode.workspace.getConfiguration().get('java.home');
-    if (javaHome) {
-        console.log('java.home from workspace configuration : ' + javaHome);
-        return javaHome;
-    }
-
-    // GHA_JAVA_HOME is to specify JAVA_HOME for Github Action (MacOS changes JAVA_HOME internally)
-    javaHome = process.env.GHA_JAVA_HOME;
-    if (javaHome) {
-        console.log('GHA_JAVA_HOME from process env : ' + javaHome);
-        return javaHome;
-    }
-
-    javaHome = process.env.JAVA_HOME;
-    if (javaHome) {
-        console.log('JAVA_HOME from process env : ' + javaHome);
-        return javaHome;
-    }
-
-    console.log('java home is not found');
-    return javaHome; // undefined
+/** Where Java can be, the first that is set counts. */
+function javaHomes(): (string | undefined)[] {
+    return [
+        vscode.workspace.getConfiguration('mvel3').get<string>('java.home'),
+        vscode.workspace.getConfiguration().get<string>('java.home'),
+        // GHA_JAVA_HOME is to specify JAVA_HOME for Github Action (MacOS changes JAVA_HOME internally)
+        process.env.GHA_JAVA_HOME,
+        process.env.JAVA_HOME
+    ];
 }

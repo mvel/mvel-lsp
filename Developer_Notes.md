@@ -37,11 +37,12 @@ npm test
 ```
 `npm test` starts VS Code with the extension (it downloads VS Code the first time) and needs the server jar, which `mvn package` copies to `client/lib`.
 
-The tests of the syntax highlighting do not need VS Code or the server:
+The tests of the syntax highlighting and of the start do not need VS Code or the server:
 ```bash
 npm run test:grammar
+npm run test:unit
 ```
-They run the grammar `client/syntaxes/mvel3.tmLanguage.json` with the tokenizer that VS Code uses. Add a test there before changing the grammar.
+The first runs the grammar `client/syntaxes/mvel3.tmLanguage.json` with the tokenizer that VS Code uses. Add a test there before changing the grammar. The second tests how Java is found.
 
 ## How completion works
 `Mvel3CompletionHelper` looks at the tokens before the caret (`CaretContext`) and decides what is asked for:

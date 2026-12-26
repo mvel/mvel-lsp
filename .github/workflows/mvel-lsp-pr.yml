@@ -71,6 +71,10 @@ jobs:
         run: npm run test:grammar
         working-directory: ./client
 
+      - name: Unit Test
+        run: npm run test:unit
+        working-directory: ./client
+
       # as the development build does it, so that a pull request shows when it would fail
       - name: Package VS Code Extension
         run: npm run pack:dev

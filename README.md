@@ -10,6 +10,8 @@ Completion works in compilation units (a package, imports, types) and in scripts
 - Keywords, where the grammar allows them, including MVEL's `modify` and `with` and the named operators `in`, `contains`, `matches`, `soundslike` and `strsim`
 - Types (imported classes, and those that the document declares) where a type or a value can start, after `new`, and in an inline cast `expression#ClassName#`
 - Methods, fields and properties after `.`, the null-safe `?.` and the non-null assertion `!.`; static members after a type name
+- The blocks `modify (target) { }` and `with (target) { }` as snippets
+- Properties and fields before methods, and what every object has, like `wait` and `notify`, last
 - Property access syntax sugar (e.g. `name` for `getName()`/`setName()`)
 - Members of what MVEL's own syntax gives:
   - list literals `[1, 2]`, map literals `["a": 1]`, and `var[]` arrays
@@ -17,6 +19,7 @@ Completion works in compilation units (a package, imports, types) and in scripts
   - ranges `1..10`, `1..<10` and progressions `0..100 step 5`; slices `names[1..3]` and positions from the end `names[^1]`
   - the elvis operator `a ?: b`, the uncertainty operator `120 ± 5`, `BigDecimal` and `BigInteger` literals `19.99B` and `12I`
   - inline casts `expression#ClassName#`
+  - numbers with a unit `10km` and hash tags `100#EUR`: what the function `km` returns if the document imports it, otherwise a `Quantity`
 - Properties of the target inside `with (target) { ... }`, `modify (target) { ... }` and `target{ ... }`
 - Properties that an OOPath can step to, after `root./` and `root./step/`
 - Types that are not imported yet: accepting `LocalDate` adds the import, or writes `java.time.LocalDate` in a script, which has no imports; `LoDa` finds it too. In an `import`, the packages, the types and the static members
@@ -32,6 +35,7 @@ Types come from the JDK, from MVEL and from the project that the file belongs to
 
 | Setting | |
 |---|---|
+| `mvel3.java.home` | The Java that runs the language server (default: `java.home`, `JAVA_HOME`, or the `java` of the path) |
 | `mvel3.project.detect` | Whether Maven or Gradle may be run to find the libraries (default: `true`) |
 | `mvel3.project.classPath` | More jars and folders of classes; `lib/*` is every jar in `lib` |
 | `mvel3.project.sourcePath` | More folders of Java sources |
@@ -41,7 +45,7 @@ What the server finds, and why it may not find something, is in the output chann
 Not there yet:
 
 - What Lombok or another annotation processor generates is only known from compiled classes
-- A number with a unit (`10km`) and a hash tag (`100#EUR`) complete as a plain `Object`
+- Rename and the uses of a name look at one document only
 
 ### Requirements
 

@@ -167,4 +167,16 @@ class LanguageFeaturesTest {
         assertThat(action.getEdit().getChanges().get(document.getUri())).singleElement()
                 .satisfies(edit -> assertThat(edit.getNewText()).isEqualTo("import org.pharmacy.Dose;\n\n"));
     }
+
+    @Test
+    void snippetsAreOnlySentToAnEditorThatKnowsThem() {
+        change("mod");
+        CompletionParams atEnd = new CompletionParams(document, new Position(0, 3));
+
+        assertThat(service.completion(atEnd).join().getRight().getItems()).extracting(CompletionItem::getLabel)
+                .contains("modify").doesNotContain("modify (target) { }");
+        service.setSnippetsSupported(true);
+        assertThat(service.completion(atEnd).join().getRight().getItems()).extracting(CompletionItem::getLabel)
+                .contains("modify", "modify (target) { }");
+    }
 }

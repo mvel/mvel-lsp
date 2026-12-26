@@ -2,18 +2,24 @@ package org.mvel3.lsp.server;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
+import org.eclipse.lsp4j.ClientCapabilities;
 import org.eclipse.lsp4j.CodeActionKind;
 import org.eclipse.lsp4j.CodeActionOptions;
+import org.eclipse.lsp4j.CompletionCapabilities;
+import org.eclipse.lsp4j.CompletionItemCapabilities;
 import org.eclipse.lsp4j.CompletionOptions;
 import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.lsp4j.InitializeResult;
+import org.eclipse.lsp4j.InitializedParams;
 import org.eclipse.lsp4j.MessageParams;
 import org.eclipse.lsp4j.MessageType;
 import org.eclipse.lsp4j.RenameOptions;
 import org.eclipse.lsp4j.ServerCapabilities;
 import org.eclipse.lsp4j.SignatureHelpOptions;
+import org.eclipse.lsp4j.TextDocumentClientCapabilities;
 import org.eclipse.lsp4j.TextDocumentSyncKind;
 import org.eclipse.lsp4j.WorkspaceFoldersOptions;
 import org.eclipse.lsp4j.WorkspaceServerCapabilities;
@@ -21,6 +27,7 @@ import org.eclipse.lsp4j.services.LanguageClient;
 import org.eclipse.lsp4j.services.LanguageClientAware;
 import org.eclipse.lsp4j.services.LanguageServer;
 import org.eclipse.lsp4j.services.WorkspaceService;
+import org.mvel3.completion.TypeErrors;
 
 public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
 
@@ -89,12 +96,28 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         workspaceFolders.setChangeNotifications(true);
         initializeResult.getCapabilities().setWorkspace(new WorkspaceServerCapabilities(workspaceFolders));
 
+        textService.setSnippetsSupported(supportsSnippets(params.getCapabilities()));
         projects.setSettings(Mvel3LspWorkspaceService.settings(params.getInitializationOptions()));
         if (params.getWorkspaceFolders() != null) {
             projects.setWorkspaceFolders(params.getWorkspaceFolders().stream()
                     .map(folder -> Projects.toPath(folder.getUri())).filter(Objects::nonNull).toList());
         }
         return CompletableFuture.supplyAsync(() -> initializeResult);
+    }
+
+    private static boolean supportsSnippets(ClientCapabilities client) {
+        return Optional.ofNullable(client).map(ClientCapabilities::getTextDocument)
+                .map(TextDocumentClientCapabilities::getCompletion)
+                .map(CompletionCapabilities::getCompletionItem)
+                .map(CompletionItemCapabilities::getSnippetSupport).orElse(false);
+    }
+
+    @Override
+    public void initialized(InitializedParams params) {
+        if (!TypeErrors.isPossible()) {
+            client.showMessage(new MessageParams(MessageType.Warning, "MVEL: type errors are not shown, because the Java in "
+                    + System.getProperty("java.home") + " has no compiler. Let 'mvel3.java.home' be a JDK."));
+        }
     }
 
     @Override

@@ -343,6 +343,16 @@ final class CaretContext {
         return name.toString();
     }
 
+    /** Whether the next token after the name at the caret, or after the caret, is of this type. */
+    boolean isFollowedBy(int type) {
+        for (Token token : defaultChannelTokens()) {
+            if (token.getTokenIndex() >= caretTokenIndex && token != nameAtCaret) {
+                return token.getType() == type;
+            }
+        }
+        return false;
+    }
+
     /** Where the last statement that starts with a keyword ends, behind its semicolon; or -1. */
     int endOfLast(int keyword) {
         int end = -1;

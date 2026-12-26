@@ -10,6 +10,7 @@ import com.github.javaparser.resolution.TypeSolver;
 import com.vmware.antlr4c3.CodeCompletionCore;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionItemKind;
+import org.eclipse.lsp4j.InsertTextFormat;
 import org.eclipse.lsp4j.CompletionList;
 import org.eclipse.lsp4j.MarkupContent;
 import org.eclipse.lsp4j.MarkupKind;
@@ -249,6 +250,13 @@ public class Mvel3CompletionHelper {
             types |= addWords(items, candidates, documentTypes);
         }
         List<CompletionItem> result = new ArrayList<>(items.values());
+        if (!caret.isFollowedBy(Mvel3Lexer.LPAREN)) {
+            for (int keyword : new int[] {Mvel3Lexer.MODIFY, Mvel3Lexer.WITH}) {
+                if (allCandidates.stream().anyMatch(candidates -> candidates.tokens.containsKey(keyword))) {
+                    result.add(blockSnippet(Tokens.keywordText(keyword)));
+                }
+            }
+        }
         if (types) {
             result.addAll(importable.matching(importedClasses.keySet()));
         }
@@ -391,6 +399,17 @@ public class Mvel3CompletionHelper {
 
     private TypeSolver typeSolver() {
         return project.typeSolver();
+    }
+
+    /** {@code modify (target) { }}, with the caret at the target and then in the block. */
+    private static CompletionItem blockSnippet(String keyword) {
+        CompletionItem item = createCompletionItem(keyword + " (target) { }", CompletionItemKind.Snippet);
+        item.setInsertTextFormat(InsertTextFormat.Snippet);
+        item.setInsertText(keyword + " (${1:target}) {\n\t$0\n}");
+        item.setFilterText(keyword);
+        item.setSortText(keyword + " ");
+        item.setDetail(keyword.equals("modify") ? "Change properties and tell the engine" : "Change properties");
+        return item;
     }
 
     // ---- items --------------------------------------------------------------------------
