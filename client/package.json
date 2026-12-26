@@ -35,6 +35,12 @@
     "configuration": {
       "title": "MVEL3",
       "properties": {
+        "mvel3.java.home": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "The folder of the Java that runs the language server: Java 17 or later, and a JDK if type errors are to be shown. If it is empty, the setting `java.home`, then the environment variable `JAVA_HOME`, then the `java` of the path is used. Reload the window after a change."
+        },
         "mvel3.project.detect": {
           "type": "boolean",
           "default": true,
@@ -92,6 +98,7 @@
     "lint": "eslint src --ext ts",
     "test": "node ./out/test/runTest.js",
     "test:grammar": "npm run compile && mocha --ui tdd \"out/test/grammar/**/*.test.js\"",
+    "test:unit": "npm run compile && mocha --ui tdd \"out/test/unit/**/*.test.js\"",
     "pack:dev": "node -e \"require('fs').mkdirSync('dist',{ recursive: true });\" && vsce package --githubBranch main -o ./dist/"
   },
   "overrides": {

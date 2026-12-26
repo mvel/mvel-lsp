@@ -13,11 +13,11 @@ import org.eclipse.lsp4j.CodeAction;
 import org.eclipse.lsp4j.CodeActionKind;
 import org.eclipse.lsp4j.CodeActionParams;
 import org.eclipse.lsp4j.Command;
-import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionList;
 import org.eclipse.lsp4j.CompletionParams;
 import org.eclipse.lsp4j.DefinitionParams;
+import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidCloseTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
@@ -28,6 +28,7 @@ import org.eclipse.lsp4j.DocumentSymbol;
 import org.eclipse.lsp4j.DocumentSymbolParams;
 import org.eclipse.lsp4j.Hover;
 import org.eclipse.lsp4j.HoverParams;
+import org.eclipse.lsp4j.InsertTextFormat;
 import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.LocationLink;
 import org.eclipse.lsp4j.MessageParams;
@@ -75,12 +76,17 @@ public class Mvel3LspDocumentService implements TextDocumentService {
 
     private final Mvel3LspServer server;
     private final DocumentChecker checker;
+    private volatile boolean snippetsSupported;
 
     public Mvel3LspDocumentService(Mvel3LspServer server) {
         this.server = server;
         // the client is connected after the service is created
         this.checker = new DocumentChecker(diagnostics -> server.getClient().publishDiagnostics(diagnostics),
                 uri -> server.getProjects().now(uri));
+    }
+
+    void setSnippetsSupported(boolean supported) {
+        snippetsSupported = supported;
     }
 
     /** Has to be called when the classes that documents use may be others than before. */
@@ -245,6 +251,9 @@ public class Mvel3LspDocumentService implements TextDocumentService {
         Mvel3CompletionHelper helper = new Mvel3CompletionHelper(server.getProjects().now(uri));
         CompletionList completion = helper.getCompletion(text, caretPosition);
         List<CompletionItem> completionItems = completion.getItems();
+        if (!snippetsSupported) {
+            completionItems.removeIf(item -> item.getInsertTextFormat() == InsertTextFormat.Snippet);
+        }
         for (CompletionItem item : completionItems) {
             if (item.getData() instanceof JsonObject data) {
                 data.addProperty(DOCUMENT, uri);

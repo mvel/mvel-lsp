@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.declarations.ResolvedFieldDeclaration;
@@ -32,6 +33,10 @@ final class MemberItems {
     private static final List<String> OBJECT_ARRAY_METHODS = List.of(
             "filter", "sorted", "distinct", "count", "reduce", "min", "max",
             "anyMatch", "allMatch", "noneMatch", "forEach");
+
+    /** What every object has. It is seldom looked for, so it comes last. */
+    private static final Set<String> OF_EVERY_OBJECT = Set.of("class", "getClass", "equals", "hashCode", "toString",
+            "notify", "notifyAll", "wait", "clone", "finalize");
 
     private final TypeSolver typeSolver;
 
@@ -178,6 +183,8 @@ final class MemberItems {
             }
             CompletionItem item = Mvel3CompletionHelper.createCompletionItem(label, kind);
             item.setDetail(detail);
+            String group = OF_EVERY_OBJECT.contains(label) ? "3" : kind == CompletionItemKind.Method ? "2" : "1";
+            item.setSortText(group + label);
             if (member != null) {
                 member.describe(item);
             }

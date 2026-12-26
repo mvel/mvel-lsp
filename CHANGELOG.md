@@ -12,6 +12,9 @@ Brought up to the MVEL3 language as it is on the main branch of [mvel/mvel](http
 - Go to definition, uses of a name in the document, outline, and rename in the document
 - The members of the types that a document declares are completed if they are not public, too, and also in a document with several types
 - Completion offers types that are not imported and adds the import, and completes the names in an import
+- Numbers with a unit (`10km`) and hash tags (`100#EUR`) complete with the members of a quantity, or of what the imported function returns
+- Snippets for `modify` and `with` blocks; properties come first in the list, and the methods of `Object` last
+- A message says why nothing works if Java is missing or too old or the server is missing, and the setting `mvel3.java.home` chooses the Java
 - Hover, signature help and Javadoc, read from the sources of the project, of its libraries and of the JDK
 - The types of the project: its sources, its classes and, by asking Maven or Gradle, its libraries. The settings `mvel3.project.*` add to that or turn it off
 - Completion in scripts: documents that are statements or one expression, without a class around them

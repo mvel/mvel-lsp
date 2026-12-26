@@ -9,8 +9,10 @@ import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.expr.ArrayAccessExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
+import com.github.javaparser.ast.expr.LiteralStringValueExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
+import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.UnsolvedSymbolException;
@@ -21,8 +23,10 @@ import com.github.javaparser.resolution.types.ResolvedPrimitiveType;
 import com.github.javaparser.resolution.types.ResolvedType;
 import com.github.javaparser.symbolsolver.javaparsermodel.JavaParserFacade;
 import org.mvel3.MvelTypeExtractor;
+import org.mvel3.parser.ast.expr.BareSuffixExpr;
 import org.mvel3.parser.ast.expr.EndPositionExpr;
 import org.mvel3.parser.ast.expr.FromEndExpr;
+import org.mvel3.parser.ast.expr.HashTagExpr;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpression;
 import org.mvel3.parser.ast.expr.MapCreationLiteralExpression;
 import org.mvel3.parser.ast.expr.RangeExpr;
@@ -41,6 +45,8 @@ import org.mvel3.parser.ast.expr.TupleExpr;
  *       {@code map[key]} and {@code string[i]} the type of the element;</li>
  *   <li>{@code a.name} has the type that {@code getName()} returns;</li>
  *   <li>{@code a ± b} is an {@code UncertainQuantity};</li>
+ *   <li>{@code 10km} and {@code 100#EUR} have the type of the function {@code km} or {@code EUR},
+ *       and are a {@code Quantity} if only the application knows it;</li>
  *   <li>the variable of a pattern, {@code x instanceof Person p}, has the type of the pattern.</li>
  * </ul>
  * Null-safe navigation ({@code a?.name}) does not come here: {@link SemanticAnalyzer} turns it
@@ -52,6 +58,7 @@ final class CompletionTypeExtractor extends MvelTypeExtractor {
     private static final int MAX_TUPLE_ARITY = 8;
     private static final String RANGE = "org.mvel3.units.Range";
     private static final String PROGRESSION = "org.mvel3.units.Progression";
+    private static final String QUANTITY = "org.mvel3.units.Quantity";
     private static final String UNCERTAIN_QUANTITY = "org.mvel3.units.UncertainQuantity";
 
     CompletionTypeExtractor(TypeSolver typeSolver, JavaParserFacade facade) {
@@ -69,7 +76,35 @@ final class CompletionTypeExtractor extends MvelTypeExtractor {
         if (node instanceof FromEndExpr || node instanceof EndPositionExpr) {
             return ResolvedPrimitiveType.INT;
         }
+        if (node instanceof BareSuffixExpr number) {
+            return unitType(number.getUnitName().getIdentifier(), number, solveLambdas).orElseGet(this::quantity);
+        }
+        if (node instanceof HashTagExpr tagged && tagged.getQualifier() == null) {
+            boolean number = tagged.getExpression() instanceof LiteralStringValueExpr;
+            Optional<ResolvedType> type = unitType(tagged.getTag().getIdentifier(), tagged, solveLambdas);
+            if (type.isPresent() || number) {
+                return type.orElseGet(this::quantity);
+            }
+        }
         return super.visitExtensionNode(node, solveLambdas);
+    }
+
+    /**
+     * MVEL makes the call {@code km("10")} of {@code 10km} and of {@code 10#km}, so the type is
+     * what the function returns, if the document has it.
+     */
+    private Optional<ResolvedType> unitType(String unit, Node place, Boolean solveLambdas) {
+        MethodCallExpr call = new MethodCallExpr(unit, new StringLiteralExpr("1"));
+        place.getParentNode().ifPresent(call::setParentNode);
+        try {
+            return Optional.of(super.visit(call, solveLambdas));
+        } catch (RuntimeException e) {
+            return Optional.empty(); // the application supplies the function
+        }
+    }
+
+    private ResolvedType quantity() {
+        return new ReferenceTypeImpl(typeSolver.solveType(QUANTITY));
     }
 
     private ResolvedType tupleType(TupleExpr tuple, Boolean solveLambdas) {

@@ -102,7 +102,8 @@ class MvelKeywordCompletionTest {
             "modify (patient) { <caret> }",
     })
     void onlyWordsAreOffered(String statements) {
-        List<String> labels = labelsAt(inClinic(statements));
+        List<String> labels = CompletionFixture.labels(CompletionFixture.itemsAt(inClinic(statements)).stream()
+                .filter(item -> item.getKind() != CompletionItemKind.Snippet).toList());
 
         assertThat(labels).isNotEmpty();
         assertThat(labels).allMatch(label -> label.matches("[A-Za-z_$][A-Za-z0-9_$]*(-[a-z]+)*"),
