@@ -117,7 +117,7 @@ public class Mvel3CompletionHelper {
      */
     public List<CompletionItem> getCompletionItems(String text, Position caretPosition) {
         try {
-            return complete(text, offsetOf(text, caretPosition));
+            return complete(text, new Positions(text).offsetOf(caretPosition));
         } catch (RuntimeException | StackOverflowError e) {
             // completion runs on code that is being typed: a failure must not reach the editor
             logger.warn("Completion failed", e);
@@ -275,27 +275,7 @@ public class Mvel3CompletionHelper {
         return typeSolver;
     }
 
-    // ---- positions and items --------------------------------------------------------------------------
-
-    /** The index in the text of an LSP position; a position beyond a line is the end of that line. */
-    private static int offsetOf(String text, Position position) {
-        if (position == null) {
-            return text.length();
-        }
-        int lineStart = 0;
-        for (int line = 0; line < position.getLine(); line++) {
-            int lineEnd = text.indexOf('\n', lineStart);
-            if (lineEnd < 0) {
-                return text.length();
-            }
-            lineStart = lineEnd + 1;
-        }
-        int lineEnd = text.indexOf('\n', lineStart);
-        if (lineEnd < 0) {
-            lineEnd = text.length();
-        }
-        return Math.min(lineStart + Math.max(0, position.getCharacter()), lineEnd);
-    }
+    // ---- items --------------------------------------------------------------------------
 
     static CompletionItem createCompletionItem(String label, CompletionItemKind itemKind) {
         CompletionItem completionItem = new CompletionItem();
