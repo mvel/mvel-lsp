@@ -1,0 +1,46 @@
+name: Build mvel main
+description: >
+  Builds mvel/javaparser-mvel and mvel/mvel from their main branches into the local Maven
+  repository, because org.mvel:mvel3:3.0.0-SNAPSHOT is in no repository that this build uses.
+  The job needs Maven, 'packages: read', and a setup-java step with server-id github-permuplate,
+  server-username GITHUB_ACTOR and server-password GITHUB_TOKEN: mvel takes the Permuplate plugin
+  from GitHub Packages, which wants a login even for public packages.
+
+runs:
+  using: composite
+  steps:
+    # javaparser-mvel has test files whose paths, below this workspace, are longer than the 260
+    # characters that git for Windows allows by default
+    - name: Allow long paths in git
+      if: runner.os == 'Windows'
+      shell: bash
+      run: git config --system core.longpaths true
+
+    # mvel3 needs the javaparser fork that has the AST nodes of MVEL
+    - name: Checkout mvel/javaparser-mvel main branch
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      with:
+        repository: mvel/javaparser-mvel
+        ref: main
+        path: javaparser-mvel
+
+    - name: Build mvel/javaparser-mvel main branch
+      shell: bash
+      run: mvn -B -ntp clean install -DskipTests
+      working-directory: ./javaparser-mvel
+
+    - name: Checkout mvel/mvel main branch
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      with:
+        repository: mvel/mvel
+        ref: main
+        path: mvel
+
+    - name: Build mvel/mvel main branch
+      shell: bash
+      run: mvn -B -ntp clean install -DskipTests
+      working-directory: ./mvel
+      # settings.xml only names these variables; Maven reads them when it runs
+      env:
+        GITHUB_ACTOR: ${{ github.actor }}
+        GITHUB_TOKEN: ${{ github.token }}
