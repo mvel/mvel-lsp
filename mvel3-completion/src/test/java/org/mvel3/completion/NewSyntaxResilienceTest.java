@@ -1,8 +1,10 @@
 package org.mvel3.completion;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,8 +21,9 @@ import static org.mvel3.completion.CompletionFixture.labelsAt;
  */
 class NewSyntaxResilienceTest {
 
-    @ParameterizedTest
-    @ValueSource(strings = {
+    /** One statement for each construct that MVEL has and older Java has not. */
+    static Stream<String> statements() {
+        return Stream.of(
             // null handling
             "var city = patient?.address?.city;",
             "var city = patient!.address!.city;",
@@ -81,8 +84,11 @@ class NewSyntaxResilienceTest {
             // Java 17 to 23
             "var label = switch (patient.age) { case 0 -> \"newborn\"; default -> \"other\"; };",
             "if (patient instanceof Person other) { other.getName(); }",
-            "var note = \"\"\"\n        admitted\n        \"\"\";",
-    })
+            "var note = \"\"\"\n        admitted\n        \"\"\";");
+    }
+
+    @ParameterizedTest
+    @MethodSource("statements")
     void membersAreOfferedAfter(String statement) {
         List<String> labels = labelsAt(inClinic(statement + "\n        patient.<caret>"));
 
