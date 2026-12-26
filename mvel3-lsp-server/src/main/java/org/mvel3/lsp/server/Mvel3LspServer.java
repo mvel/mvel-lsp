@@ -1,5 +1,6 @@
 package org.mvel3.lsp.server;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.eclipse.lsp4j.CompletionOptions;
@@ -13,6 +14,13 @@ import org.eclipse.lsp4j.services.LanguageServer;
 import org.eclipse.lsp4j.services.WorkspaceService;
 
 public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
+
+    /**
+     * Characters after which an editor asks for completion without being told to: the dot of
+     * {@code a.b}, {@code a?.b} and {@code a!.b}, and the hash of an inline cast {@code a#Type#}.
+     * An OOPath step {@code a./b} is not among them, because its slash is also a division.
+     */
+    static final List<String> COMPLETION_TRIGGER_CHARACTERS = List.of(".", "#");
 
     private final Mvel3LspDocumentService textService;
     private final WorkspaceService workspaceService;
@@ -41,6 +49,7 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         // Set the capabilities of the LS to inform the client.
         initializeResult.getCapabilities().setTextDocumentSync(TextDocumentSyncKind.Full);
         CompletionOptions completionOptions = new CompletionOptions();
+        completionOptions.setTriggerCharacters(COMPLETION_TRIGGER_CHARACTERS);
         initializeResult.getCapabilities().setCompletionProvider(completionOptions);
         return CompletableFuture.supplyAsync(() -> initializeResult);
     }

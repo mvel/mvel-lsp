@@ -24,6 +24,13 @@ public class TestHelperMethods {
     }
 
     public static Mvel3LspServer getMvel3LspServerForDocument(String mvelString) {
+        return getMvel3LspServerForDocument(mvelString, new ArrayList<>());
+    }
+
+    /**
+     * @param shownMessages receives every message that the server asks the editor to show to the user
+     */
+    public static Mvel3LspServer getMvel3LspServerForDocument(String mvelString, List<MessageParams> shownMessages) {
         Mvel3LspServer ls = new Mvel3LspServer();
         List<Diagnostic> diagnostics = new ArrayList<>();
         ls.connect(new LanguageClient() {
@@ -38,6 +45,7 @@ public class TestHelperMethods {
 
             @Override
             public void showMessage(MessageParams messageParams) {
+                shownMessages.add(messageParams);
             }
 
             @Override
