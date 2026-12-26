@@ -4,9 +4,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.eclipse.lsp4j.CodeAction;
+import org.eclipse.lsp4j.CodeActionContext;
+import org.eclipse.lsp4j.CodeActionParams;
+import org.eclipse.lsp4j.Command;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionParams;
 import org.eclipse.lsp4j.DefinitionParams;
+import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
 import org.eclipse.lsp4j.DocumentHighlightParams;
@@ -17,6 +22,7 @@ import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.PrepareRenameParams;
+import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.ReferenceContext;
 import org.eclipse.lsp4j.ReferenceParams;
 import org.eclipse.lsp4j.RenameParams;
@@ -29,6 +35,7 @@ import org.eclipse.lsp4j.TextEdit;
 import org.eclipse.lsp4j.VersionedTextDocumentIdentifier;
 import org.eclipse.lsp4j.WorkspaceFolder;
 import org.eclipse.lsp4j.jsonrpc.ResponseErrorException;
+import org.eclipse.lsp4j.jsonrpc.messages.Either;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -143,5 +150,21 @@ class LanguageFeaturesTest {
                 .filter(item -> item.getLabel().equals("drug")).findFirst().orElseThrow();
         assertThat(drug.getDocumentation()).isNull();
         assertThat(service.resolveCompletionItem(drug).join().getDocumentation().getRight().getValue()).isEqualTo("What it is.");
+    }
+
+    @Test
+    void aTypeOfTheProjectThatIsNotImported_isImportedByAQuickFix() {
+        change("class A { Dose dose; }");
+        Diagnostic error = new Diagnostic(new Range(new Position(0, 10), new Position(0, 14)), "Cannot find the type 'Dose'");
+        error.setCode("unknown-type");
+
+        List<Either<Command, CodeAction>> actions = service.codeAction(
+                new CodeActionParams(document, error.getRange(), new CodeActionContext(List.of(error)))).join();
+
+        assertThat(capabilities.getCodeActionProvider().getRight().getCodeActionKinds()).containsExactly("quickfix");
+        CodeAction action = actions.get(0).getRight();
+        assertThat(action.getTitle()).isEqualTo("Import 'org.pharmacy.Dose'");
+        assertThat(action.getEdit().getChanges().get(document.getUri())).singleElement()
+                .satisfies(edit -> assertThat(edit.getNewText()).isEqualTo("import org.pharmacy.Dose;\n\n"));
     }
 }

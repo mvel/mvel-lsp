@@ -67,10 +67,11 @@ final class Projects {
         return thread;
     });
 
+    private volatile Runnable listener = () -> { };
     private List<Path> workspaceFolders = List.of();
     private Settings settings = Settings.DEFAULT;
-    /** By build file: what the build tool said, or an empty list if it failed. */
-    private final Map<Path, CompletableFuture<List<Path>>> libraries = new HashMap<>();
+    /** By build file: what the build tool said, or nothing if it failed. */
+    private final Map<Path, CompletableFuture<Optional<List<Path>>>> libraries = new HashMap<>();
     /** By build file, or by {@code null} for documents outside of any project. */
     private final Map<Path, ProjectClasses> projects = new HashMap<>();
 
@@ -82,9 +83,15 @@ final class Projects {
         this.log = log;
     }
 
+    /** @param listener is told when the classes of a document may be others than before */
+    void onChange(Runnable listener) {
+        this.listener = listener;
+    }
+
     synchronized void setWorkspaceFolders(List<Path> folders) {
         workspaceFolders = List.copyOf(folders);
         projects.clear();
+        listener.run();
     }
 
     synchronized List<Path> workspaceFolders() {
@@ -95,6 +102,7 @@ final class Projects {
         if (!newSettings.equals(settings)) {
             settings = newSettings;
             projects.clear();
+            listener.run();
         }
     }
 
@@ -105,6 +113,7 @@ final class Projects {
             libraries.clear(); // of all modules: they inherit from each other
         }
         projects.clear();
+        listener.run();
     }
 
     /** The classes for a document, when the build tool has answered. */
@@ -115,39 +124,42 @@ final class Projects {
     /** The classes for a document as far as they are known yet. This does not wait for the build tool. */
     synchronized ProjectClasses now(String uri) {
         Path buildFile = buildFileOf(uri).orElse(null);
-        CompletableFuture<List<Path>> found = librariesOf(uri);
+        CompletableFuture<Optional<List<Path>>> found = librariesOf(uri);
         if (!found.isDone()) {
-            return classes(buildFile, List.of());
+            return classes(buildFile, Optional.empty());
         }
         return projects.computeIfAbsent(buildFile, key -> classes(buildFile, found.join()));
     }
 
-    private synchronized CompletableFuture<List<Path>> librariesOf(String uri) {
+    private synchronized CompletableFuture<Optional<List<Path>>> librariesOf(String uri) {
         Optional<Path> buildFile = settings.detect() ? buildFileOf(uri) : Optional.empty();
         return buildFile.map(file -> libraries.computeIfAbsent(file, this::askBuildTool))
-                .orElseGet(() -> CompletableFuture.completedFuture(List.of()));
+                .orElseGet(() -> CompletableFuture.completedFuture(Optional.empty()));
     }
 
-    private CompletableFuture<List<Path>> askBuildTool(Path buildFile) {
-        return CompletableFuture.supplyAsync(() -> {
+    private CompletableFuture<Optional<List<Path>>> askBuildTool(Path buildFile) {
+        CompletableFuture<Optional<List<Path>>> answer = CompletableFuture.supplyAsync(() -> {
             try {
                 log.accept("Looking for the class path of " + buildFile);
                 List<Path> found = buildTool.of(buildFile);
                 log.accept("The class path of " + buildFile + " has " + found.size() + " entries");
-                return found;
+                return Optional.of(found);
             } catch (IOException | RuntimeException e) {
                 logger.warn("No class path for {}", buildFile, e);
                 log.accept("The libraries of " + buildFile + " are not known, only its sources and classes. " + e.getMessage());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            return List.of();
+            return Optional.empty();
         }, executor);
+        answer.thenRun(() -> listener.run());
+        return answer;
     }
 
     // ---- where things are ----------------------------------------------------------------------
 
-    private ProjectClasses classes(Path buildFile, List<Path> libraries) {
+    /** @param libraries what the build tool found, if it has been asked and has answered */
+    private ProjectClasses classes(Path buildFile, Optional<List<Path>> libraries) {
         Set<Path> sources = new LinkedHashSet<>();
         Set<Path> classPath = new LinkedHashSet<>();
         settings.sourcePath().forEach(path -> sources.addAll(resolve(path)));
@@ -158,8 +170,8 @@ final class Projects {
                 CLASS_FOLDERS.stream().map(module::resolve).filter(Files::isDirectory).forEach(classPath::add);
             }
         }
-        classPath.addAll(libraries);
-        return new ProjectClasses(List.copyOf(sources), List.copyOf(classPath));
+        libraries.ifPresent(classPath::addAll);
+        return new ProjectClasses(List.copyOf(sources), List.copyOf(classPath), libraries.isPresent());
     }
 
     /** The paths that an entry of the settings stands for, in the workspace folder that has it. */

@@ -115,6 +115,11 @@ final class SourceNames {
         return mark.replaceAll("");
     }
 
+    /** The text of a token as it is written. */
+    static String withoutMark(String token) {
+        return token.indexOf('$') < 0 ? token : MARK.matcher(token).replaceAll("");
+    }
+
     /** The unit of a node if that is the document that is asked about. */
     static Optional<CompilationUnit> documentOf(Node node) {
         return node.findCompilationUnit().filter(unit -> unit.containsData(DOCUMENT));

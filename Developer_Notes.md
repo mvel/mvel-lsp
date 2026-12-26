@@ -51,6 +51,11 @@ They run the grammar `client/syntaxes/mvel3.tmLanguage.json` with the tokenizer 
 
 The words and operators of the language are read from the lexer's vocabulary (`Tokens`), so a new keyword in MVEL's grammar is offered without a change here. A new kind of expression needs its type in `CompletionTypeExtractor` if MVEL's `MvelTypeExtractor` does not give one, and a test in `mvel3-completion/src/test/java/org/mvel3/completion`, one test class per area of the language.
 
+## How type errors are found
+`TypeErrors` is the entry. If a document parses, `MvelToJava` lets MVEL's `MVELToJavaRewriter` rewrite it, one statement after the other, so that a statement that cannot be rewritten is left out alone. `MarkedJava` prints the result with comments that say where each part is in the document, `JavaCheck` runs `javac` on it in memory, and `JavaMessages` says the errors in the words of the document. Only codes of `javac` that are listed there are reported.
+
+A false error is worse than a missing one. So an error is dropped if the statement is valid Java as it is written (then the rewriter made the mistake), and unknown types are not reported while the class path is not known. To look for false errors, run it on Java sources: they are valid MVEL.
+
 ## Debug logging
 ### Enable antlr4-c3 debug logging
 Edit `mvel3-completion/src/test/resources/logging.properties` for `com.vmware.antlr4c3.level` to `FINE`. (But revisit when upgrading antlr4-c3 version, as the logging library may have changed.)

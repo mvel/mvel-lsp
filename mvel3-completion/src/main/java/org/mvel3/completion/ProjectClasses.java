@@ -21,10 +21,11 @@ import com.github.javaparser.symbolsolver.resolution.typesolvers.JavaParserTypeS
 public final class ProjectClasses {
 
     /** No project: the JDK and MVEL. */
-    public static final ProjectClasses NONE = new ProjectClasses(List.of(), List.of());
+    public static final ProjectClasses NONE = new ProjectClasses(List.of(), List.of(), false);
 
     private final List<Path> sourceRoots;
     private final List<Path> classPath;
+    private final boolean complete;
     private TypeSolver typeSolver;
     private Sources sources;
     private TypeIndex typeIndex;
@@ -34,6 +35,14 @@ public final class ProjectClasses {
      * @param classPath   folders with classes, and jars
      */
     public ProjectClasses(List<Path> sourceRoots, List<Path> classPath) {
+        this(sourceRoots, classPath, true);
+    }
+
+    /**
+     * @param complete whether these are all; if not, a type that is not found may still exist
+     */
+    public ProjectClasses(List<Path> sourceRoots, List<Path> classPath, boolean complete) {
+        this.complete = complete;
         this.sourceRoots = List.copyOf(sourceRoots);
         this.classPath = List.copyOf(classPath);
     }
@@ -44,6 +53,10 @@ public final class ProjectClasses {
 
     public List<Path> classPath() {
         return classPath;
+    }
+
+    public boolean isComplete() {
+        return complete;
     }
 
     synchronized TypeSolver typeSolver() {

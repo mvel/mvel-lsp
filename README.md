@@ -24,6 +24,8 @@ Completion works in compilation units (a package, imports, types) and in scripts
 - Go to definition, also into the sources of a library or of the JDK; the uses of a name in the document; the outline
 - Rename for what the document declares. It changes this document only, and it is refused, with the reason, if a use could be missed or if something else would be meant afterwards
 - Syntax errors, as MVEL's own parser finds them, are shown while you type
+- Type errors are shown too: unknown names, members and types, values of the wrong type, wrong arguments, a missing `return`. The document is translated with MVEL's own rewriter and checked by the Java compiler, so this needs a JDK, not only a JRE. What a script does not declare is taken to come from the application and is no error
+- Quick fixes: import an unknown type, insert a missing `;`
 - Syntax highlighting of MVEL3, including the syntax above, numbers with a unit (`10km`) and hash tags (`100#EUR`)
 
 Types come from the JDK, from MVEL and from the project that the file belongs to: the nearest folder above it with a `pom.xml` or a Gradle build file. Its Java sources and compiled classes, and those of the other modules of the build, are used as they are. For the libraries the server asks Maven or Gradle once, in the background.
@@ -38,11 +40,12 @@ What the server finds, and why it may not find something, is in the output chann
 
 Not there yet:
 
+- What Lombok or another annotation processor generates is only known from compiled classes
 - A number with a unit (`10km`) and a hash tag (`100#EUR`) complete as a plain `Object`
 
 ### Requirements
 
-- Java 17 or later
+- Java 17 or later; a JDK for type errors
 
 ### Installation
 
