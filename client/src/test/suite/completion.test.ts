@@ -7,18 +7,45 @@ import * as vscode from 'vscode';
 import * as assert from 'assert';
 import { getDocUri, activate } from './helper';
 
-// Skipped: NPE in mvel ParametersConverter: classType grammar rule swallows the parameter name in incomplete code.
-// See https://github.com/mvel/mvel-lsp/issues/10
-suite.skip('Completion tests', () => {
-	const docUri = getDocUri('incomplete.mvel');
+suite('Completion tests', () => {
+	// increase timeout from the default 2000ms because helper.activate waits 2000ms for server startup
+	const timeout = 20000;
 
-	test('Completes "trimToSize" after ArrayList', async () => {
-		await testCompletion(docUri, new vscode.Position(7, 21), {
+	test('Completes "trimToSize" after an inline cast to ArrayList, in incomplete code', async () => {
+		await testCompletion(getDocUri('incomplete.mvel'), new vscode.Position(7, 21), {
 			items: [
 				{ label: 'trimToSize', kind: vscode.CompletionItemKind.Method }
 			]
 		});
-	}).timeout(20000); // increase timeout from the default 2000ms because helper.activate waits 2000ms for server startup
+	}).timeout(timeout);
+
+	test('Completes members after null-safe navigation "?."', async () => {
+		await testCompletion(getDocUri('nullSafe.mvel'), new vscode.Position(7, 13), {
+			items: [
+				{ label: 'append', kind: vscode.CompletionItemKind.Method },
+				{ label: 'reverse', kind: vscode.CompletionItemKind.Method }
+			]
+		});
+	}).timeout(timeout);
+
+	test('Completes members of a list literal in a script', async () => {
+		await testCompletion(getDocUri('script.mvel'), new vscode.Position(1, 18), {
+			items: [
+				{ label: 'size', kind: vscode.CompletionItemKind.Method },
+				{ label: 'add', kind: vscode.CompletionItemKind.Method }
+			]
+		});
+	}).timeout(timeout);
+
+	test('Completes the statements of MVEL in a script', async () => {
+		await testCompletion(getDocUri('script.mvel'), new vscode.Position(2, 0), {
+			items: [
+				{ label: 'modify', kind: vscode.CompletionItemKind.Keyword },
+				{ label: 'with', kind: vscode.CompletionItemKind.Keyword },
+				{ label: 'var', kind: vscode.CompletionItemKind.Keyword }
+			]
+		});
+	}).timeout(timeout);
 });
 
 async function testCompletion(
