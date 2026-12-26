@@ -65,6 +65,8 @@ class LanguageFeaturesTest {
         InitializeParams params = new InitializeParams();
         params.setWorkspaceFolders(List.of(new WorkspaceFolder(folder.toUri().toString(), "pharmacy")));
         capabilities = server.initialize(params).join().getCapabilities();
+        // no Maven, which would work in the folder while the test deletes it
+        server.getProjects().setSettings(new Projects.Settings(List.of(), List.of(), false));
         service = server.getTextDocumentService();
         document = new TextDocumentIdentifier(folder.resolve("price.mvel").toUri().toString());
         service.didOpen(new DidOpenTextDocumentParams(new TextDocumentItem(document.getUri(), "mvel3", 1,

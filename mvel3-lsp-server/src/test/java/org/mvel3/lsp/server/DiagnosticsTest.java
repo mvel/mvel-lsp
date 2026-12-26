@@ -106,6 +106,8 @@ class DiagnosticsTest {
 
     @Test
     void aChangedClassOfTheProject_isCheckedAgainst(@TempDir Path folder) throws Exception {
+        // no Maven: its answer would have the document checked once more
+        server.getProjects().setSettings(new Projects.Settings(List.of(), List.of(), false));
         Files.writeString(folder.resolve("pom.xml"), "<project/>");
         Path source = Files.createDirectories(folder.resolve("src/main/java/org/pharmacy")).resolve("Dose.java");
         Files.writeString(source, "package org.pharmacy; public class Dose { public String drug; }");

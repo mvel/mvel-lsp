@@ -286,13 +286,20 @@ public final class TypeErrors {
     }
 
     private void missingImport(Problem problem) {
-        List<Place> places = java.partsIn(problem.start(), problem.end());
+        int start = problem.start();
+        int end = problem.end();
+        if (start == end) {
+            // of 'import com.acme.*' the compiler of Java 17 only says in which line it is
+            start = java.text().lastIndexOf('\n', Math.max(0, problem.position() - 1)) + 1 + "import ".length();
+            end = java.text().indexOf(".*", start);
+        }
+        List<Place> places = end < start ? List.of() : java.partsIn(start, end);
         if (places.isEmpty()) {
             return; // an import that is not written in the document
         }
-        String name = java.textOf(problem.start(), problem.end());
-        int lineEnd = java.text().indexOf('\n', problem.end());
-        boolean onDemand = java.textOf(problem.end(), lineEnd).startsWith(".*");
+        String name = java.textOf(start, end);
+        int lineEnd = java.text().indexOf('\n', end);
+        boolean onDemand = java.textOf(end, lineEnd).startsWith(".*");
         if (onDemand) {
             packageMissing = true;
         } else {
