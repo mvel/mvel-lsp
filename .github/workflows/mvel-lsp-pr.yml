@@ -50,6 +50,12 @@ jobs:
         with:
           maven-version: ${{ matrix.maven-version }}
 
+      # javaparser-mvel has test files whose paths, below this workspace, are longer than the 260
+      # characters that git for Windows allows by default
+      - name: Allow long paths in git
+        run: git config --system core.longpaths true
+        if: runner.os == 'Windows'
+
       # mvel3 needs the javaparser fork that has the AST nodes of MVEL
       - name: Checkout mvel/javaparser-mvel main branch
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
