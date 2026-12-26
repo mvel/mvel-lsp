@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
@@ -15,6 +16,7 @@ import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
+import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.stmt.BlockStmt;
 import com.github.javaparser.ast.stmt.Statement;
 import com.github.javaparser.ast.type.ArrayType;
@@ -40,6 +42,7 @@ import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.RecognitionException;
 import org.antlr.v4.runtime.Recognizer;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.eclipse.lsp4j.CompletionItem;
 import org.mvel3.parser.antlr4.Mvel3Lexer;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.mvel3.parser.antlr4.Mvel3ToJavaParserVisitor;
@@ -61,7 +64,8 @@ import org.slf4j.LoggerFactory;
  * document around it (the text as it is, the same with the statement ended, the text cut at
  * the caret with every open bracket closed). The first version that parses and in which the
  * marker is a member of something gives the answer; if none parses cleanly, the versions
- * are tried again as far as the parser could recover them.
+ * are tried again without their broken statements ({@link BrokenStatements}), and then as far as
+ * the parser could recover them.
  * <p>
  * The parse tree is turned into a JavaParser tree as MVEL's compiler does, and the type is
  * asked from JavaParser's symbol solver with {@link CompletionTypeExtractor}.
@@ -114,6 +118,22 @@ final class SemanticAnalyzer {
      * @param units versions of the document, each with {@link #MARKER} where the member is typed
      */
     Optional<Scope> scopeOfMarker(List<String> units) {
+        return firstAnswer(units, unit -> Optional.ofNullable(findScopeOfMarker(unit)).flatMap(this::resolve));
+    }
+
+    /**
+     * The names that can be used where the marker is, in the first of the given compilation units
+     * that has it.
+     *
+     * @param units versions of the document, each with {@link #MARKER} where a value is typed
+     */
+    List<CompletionItem> namesAtMarker(List<String> units) {
+        return firstAnswer(units, unit -> unit.findFirst(SimpleName.class, name -> isMarker(name.getIdentifier()))
+                .map(marker -> NamesInScope.at(marker, typeSolver))).orElseGet(List::of);
+    }
+
+    /** The answer from the first unit that parses and has one, or else from the best recovered one. */
+    private <T> Optional<T> firstAnswer(List<String> units, Function<CompilationUnit, Optional<T>> question) {
         registerMvelVisitors();
 
         List<Parsed> recovered = new ArrayList<>();
@@ -123,29 +143,37 @@ final class SemanticAnalyzer {
                 recovered.add(parsed);
                 continue;
             }
-            Optional<Scope> scope = scopeOfMarker(parsed);
-            if (scope.isPresent()) {
-                return scope;
+            Optional<T> answer = answer(parsed, question);
+            if (answer.isPresent()) {
+                return answer;
             }
         }
-        // nothing parsed cleanly: the version cut at the caret has the least that can be wrong
+        // nothing parsed cleanly: the versions cut at the caret have the least that can be wrong
         Collections.reverse(recovered);
         for (Parsed parsed : recovered) {
-            Optional<Scope> scope = scopeOfMarker(parsed);
-            if (scope.isPresent()) {
-                return scope;
+            Optional<T> answer = BrokenStatements.removedFrom(parsed.unit(), MARKER)
+                    .flatMap(repaired -> answer(parse(repaired), question));
+            if (answer.isPresent()) {
+                return answer;
+            }
+        }
+        for (Parsed parsed : recovered) {
+            Optional<T> answer = answer(parsed, question);
+            if (answer.isPresent()) {
+                return answer;
             }
         }
         return Optional.empty();
     }
 
-    private record Parsed(ParseTree tree, int errors) {
+    private record Parsed(String unit, ParseTree tree, int errors) {
     }
 
     private static Parsed parse(String unit) {
         Mvel3Lexer lexer = new Mvel3Lexer(CharStreams.fromString(unit));
         lexer.removeErrorListeners();
-        Mvel3Parser parser = new Mvel3Parser(new CommonTokenStream(lexer));
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        Mvel3Parser parser = new Mvel3Parser(tokens);
         parser.removeErrorListeners();
         int[] errors = {0};
         parser.addErrorListener(new BaseErrorListener() {
@@ -156,10 +184,13 @@ final class SemanticAnalyzer {
             }
         });
         ParseTree tree = parser.compilationunit();
-        return new Parsed(tree, errors[0]);
+        if (errors[0] == 0 && SyntaxErrors.hasJoinedLines(unit, tree, tokens)) {
+            errors[0]++; // it parses, but the member would be on something that nobody meant
+        }
+        return new Parsed(unit, tree, errors[0]);
     }
 
-    private Optional<Scope> scopeOfMarker(Parsed parsed) {
+    private <T> Optional<T> answer(Parsed parsed, Function<CompilationUnit, Optional<T>> question) {
         try {
             Node node = new Mvel3ToJavaParserVisitor(false).visit(parsed.tree());
             if (!(node instanceof CompilationUnit unit)) {
@@ -172,11 +203,10 @@ final class SemanticAnalyzer {
             new JavaSymbolSolver(typeSolver).inject(unit);
             lowerVarArrays(unit);
 
-            Expression scope = findScopeOfMarker(unit);
-            return scope == null ? Optional.empty() : resolve(scope);
+            return question.apply(unit);
         } catch (RuntimeException | StackOverflowError e) {
             // a tree recovered from broken code can be anything; no answer is the answer
-            logger.debug("No type for the completion scope", e);
+            logger.debug("Nothing known about the place of completion", e);
             return Optional.empty();
         }
     }
@@ -295,7 +325,7 @@ final class SemanticAnalyzer {
         return scope[0];
     }
 
-    private static boolean isMarker(String name) {
+    static boolean isMarker(String name) {
         return name.startsWith(MARKER);
     }
 

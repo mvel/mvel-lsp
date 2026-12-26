@@ -1,6 +1,8 @@
 package org.mvel3.completion;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -150,5 +152,20 @@ class IncompleteCodeCompletionTest {
     @Test
     void forEachVariable_hasTheTypeOfTheElements() {
         assertThat(labelsAt(inClinic("for (var each : waiting) { each.<caret> }"))).contains(PERSON_MEMBERS);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "patient.;",
+            "var x = ;",
+            "waiting.add(;",
+            "var age = 41",
+            "if (patient.age > ) { waiting.clear(); }",
+            "patient.; waiting.; hospital.;",
+    })
+    void anotherStatementIsBroken(String broken) {
+        // the parameters of the method are only known if the document can be read as a whole
+        assertThat(labelsAt(inClinic(broken + "\n        patient.<caret>"))).contains(PERSON_MEMBERS);
+        assertThat(labelsAt(inClinic("patient.<caret>;\n        " + broken))).contains(PERSON_MEMBERS);
     }
 }

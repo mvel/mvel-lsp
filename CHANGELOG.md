@@ -5,8 +5,10 @@
 Brought up to the MVEL3 language as it is on the main branch of [mvel/mvel](https://github.com/mvel/mvel).
 
 ### Features
+- Syntax errors are shown while you type, at the place where something is missing and in words; also a line without its `;` that MVEL would read together with the next one
+- Local variables, parameters, pattern variables, fields and methods are offered where they can be used, with their type
 - Completion in scripts: documents that are statements or one expression, without a class around them
-- Completion in code that does not parse yet (#10)
+- Completion in code that does not parse yet (#10), also when another statement is broken
 - Members after the null-safe `?.` and the non-null assertion `!.`, and static members after a type name
 - Members of list and map literals, `var[]` arrays, tuples, ranges, progressions, slices, the elvis and uncertainty operators, and `BigDecimal`/`BigInteger` literals
 - Properties of the target inside `with`, `modify` and `target{ ... }` blocks
