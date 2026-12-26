@@ -1,0 +1,474 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "MVEL 3",
+  "scopeName": "source.mvel3",
+  "fileTypes": [
+    "mvel"
+  ],
+  "patterns": [
+    {
+      "include": "#code"
+    }
+  ],
+  "repository": {
+    "code": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#annotations"
+        },
+        {
+          "include": "#inline-cast"
+        },
+        {
+          "include": "#hash-tag"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#oopath"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#named-operators"
+        },
+        {
+          "include": "#names"
+        },
+        {
+          "include": "#operators"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "comments": {
+      "patterns": [
+        {
+          "comment": "/**/ is an empty comment, not the start of documentation",
+          "match": "/\\*\\*/",
+          "name": "comment.block.mvel3"
+        },
+        {
+          "begin": "/\\*\\*",
+          "end": "\\*/",
+          "name": "comment.block.documentation.mvel3",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.mvel3"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.mvel3"
+            }
+          }
+        },
+        {
+          "begin": "/\\*",
+          "end": "\\*/",
+          "name": "comment.block.mvel3",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.mvel3"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.mvel3"
+            }
+          }
+        },
+        {
+          "match": "//.*$",
+          "name": "comment.line.double-slash.mvel3"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "comment": "Text block",
+          "begin": "\"\"\"",
+          "end": "\"\"\"",
+          "name": "string.quoted.triple.mvel3",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.mvel3"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.mvel3"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escapes"
+            }
+          ]
+        },
+        {
+          "comment": "A string ends with its line at the latest",
+          "begin": "\"",
+          "end": "\"|$",
+          "name": "string.quoted.double.mvel3",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.mvel3"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.mvel3"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escapes"
+            }
+          ]
+        },
+        {
+          "comment": "Character",
+          "begin": "'",
+          "end": "'|$",
+          "name": "string.quoted.single.mvel3",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.mvel3"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.mvel3"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escapes"
+            }
+          ]
+        }
+      ]
+    },
+    "escapes": {
+      "patterns": [
+        {
+          "match": "\\\\(?:u+[0-9a-fA-F]{4}|[0-7]{1,3}|.)",
+          "name": "constant.character.escape.mvel3"
+        }
+      ]
+    },
+    "annotations": {
+      "patterns": [
+        {
+          "match": "@interface(?![\\p{L}\\p{N}_$])",
+          "name": "keyword.other.mvel3"
+        },
+        {
+          "match": "@[\\p{L}_$][\\p{L}\\p{N}_$]*(?:\\.[\\p{L}_$][\\p{L}\\p{N}_$]*)*",
+          "name": "storage.type.annotation.mvel3"
+        }
+      ]
+    },
+    "inline-cast": {
+      "comment": "value#Type#: a cast is a type between two hashes",
+      "begin": "#(?=\\s*[\\p{L}_$][\\p{L}\\p{N}_$]*(?:\\s*\\.\\s*[\\p{L}_$][\\p{L}\\p{N}_$]*)*\\s*(?:<[^#;]*>)?\\s*(?:\\[\\s*\\]\\s*)*#)",
+      "end": "#",
+      "name": "meta.cast.inline.mvel3",
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.operator.cast.mvel3"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "keyword.operator.cast.mvel3"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#primitive-types"
+        },
+        {
+          "include": "#names"
+        },
+        {
+          "include": "#operators"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "hash-tag": {
+      "comment": "value#tag and value#qualified.tag",
+      "match": "(#)([\\p{L}_$][\\p{L}\\p{N}_$]*(?:\\.[\\p{L}_$][\\p{L}\\p{N}_$]*)*)",
+      "captures": {
+        "1": {
+          "name": "keyword.operator.hash-tag.mvel3"
+        },
+        "2": {
+          "name": "entity.name.tag.mvel3"
+        }
+      }
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "match": "\\b0[xX][0-9a-fA-F](?:[0-9a-fA-F_]*[0-9a-fA-F])?(?:\\.[0-9a-fA-F_]*)?(?:[pP][+-]?\\d+)?[lLfFdD]?(?![\\p{L}\\p{N}_$])",
+          "name": "constant.numeric.hex.mvel3"
+        },
+        {
+          "match": "\\b0[bB][01](?:[01_]*[01])?[lL]?(?![\\p{L}\\p{N}_$])",
+          "name": "constant.numeric.binary.mvel3"
+        },
+        {
+          "comment": "BigDecimal: 19.99B, 20B, 1e3B",
+          "match": "(?:\\b\\d[\\d_]*(?:\\.\\d[\\d_]*)?|(?<![\\p{L}\\p{N}_$)\\].])\\.\\d[\\d_]*)(?:[eE][+-]?\\d[\\d_]*)?[bB](?![\\p{L}\\p{N}_$])",
+          "name": "constant.numeric.big-decimal.mvel3"
+        },
+        {
+          "comment": "BigInteger: 12I",
+          "match": "\\b\\d[\\d_]*[iI](?![\\p{L}\\p{N}_$])",
+          "name": "constant.numeric.big-integer.mvel3"
+        },
+        {
+          "comment": "1.5, 1.5e3, 1e3, 1f. Not '1.', which would take the first dot of the range 1..10",
+          "match": "\\b\\d[\\d_]*(?:\\.\\d[\\d_]*(?:[eE][+-]?\\d[\\d_]*)?[fFdD]?|(?:[eE][+-]?\\d[\\d_]*)[fFdD]?|[fFdD])(?![\\p{L}\\p{N}_$])",
+          "name": "constant.numeric.float.mvel3"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_$)\\].])\\.\\d[\\d_]*(?:[eE][+-]?\\d[\\d_]*)?[fFdD]?(?![\\p{L}\\p{N}_$])",
+          "name": "constant.numeric.float.mvel3"
+        },
+        {
+          "match": "\\b\\d[\\d_]*[lL](?![\\p{L}\\p{N}_$])",
+          "name": "constant.numeric.decimal.mvel3"
+        },
+        {
+          "comment": "A number with a unit: 10km, 2.5kg. The suffixes of Java and of the big numbers are taken above",
+          "match": "\\b(\\d[\\d_]*(?:\\.\\d[\\d_]*)?)(\\p{L}[\\p{L}\\p{N}_$]*)",
+          "captures": {
+            "1": {
+              "name": "constant.numeric.decimal.mvel3"
+            },
+            "2": {
+              "name": "keyword.other.unit.mvel3"
+            }
+          }
+        },
+        {
+          "match": "\\b\\d[\\d_]*(?![\\p{L}\\p{N}_$])",
+          "name": "constant.numeric.decimal.mvel3"
+        }
+      ]
+    },
+    "oopath": {
+      "comment": "a./b starts an OOPath. As in the lexer, './/' is a dot and a comment, and './*' is a dot and a comment unless the star is a wildcard step",
+      "match": "\\./(?!/)(?!\\*(?![/+?{\\[]))",
+      "name": "keyword.operator.oopath.mvel3"
+    },
+    "primitive-types": {
+      "match": "(?<![.\\p{L}\\p{N}_$])(?:boolean|byte|char|short|int|long|float|double|void)(?![\\p{L}\\p{N}_$])",
+      "name": "storage.type.primitive.mvel3"
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "(?<![.\\p{L}\\p{N}_$])(?:true|false|null)(?![\\p{L}\\p{N}_$])",
+          "name": "constant.language.mvel3"
+        },
+        {
+          "match": "(?<![.\\p{L}\\p{N}_$])(?:this|super)(?![\\p{L}\\p{N}_$])",
+          "name": "variable.language.mvel3"
+        },
+        {
+          "match": "(?<![.\\p{L}\\p{N}_$])new(?![\\p{L}\\p{N}_$])",
+          "name": "keyword.control.new.mvel3"
+        },
+        {
+          "match": "(?<![.\\p{L}\\p{N}_$])instanceof(?![\\p{L}\\p{N}_$])",
+          "name": "keyword.operator.word.mvel3"
+        },
+        {
+          "match": "(?<![.\\p{L}\\p{N}_$])(?:if|else|for|while|do|switch|case|default|break|continue|return|try|catch|finally|throw|assert|goto|modify)(?![\\p{L}\\p{N}_$])",
+          "name": "keyword.control.mvel3"
+        },
+        {
+          "comment": "'with' is a statement before its target, and a name anywhere else",
+          "match": "(?<![.\\p{L}\\p{N}_$])with(?=\\s*\\()",
+          "name": "keyword.control.mvel3"
+        },
+        {
+          "comment": "'yield' and 'when' are names unless a value follows",
+          "match": "(?<![.\\p{L}\\p{N}_$])yield(?![\\p{L}\\p{N}_$])(?!\\s*[=.;,)\\]:])",
+          "name": "keyword.control.mvel3"
+        },
+        {
+          "match": "(?<![.\\p{L}\\p{N}_$])when(?=\\s+[\\p{L}\\p{N}_$\"\\'(\\[{])",
+          "name": "keyword.control.mvel3"
+        },
+        {
+          "include": "#primitive-types"
+        },
+        {
+          "comment": "'var' is a type before a name, before the names of a tuple, and as var[]",
+          "match": "(?<![.\\p{L}\\p{N}_$])var(?=\\s*[\\[(]|\\s+[\\p{L}_$])",
+          "name": "storage.type.var.mvel3"
+        },
+        {
+          "match": "(?<![.\\p{L}\\p{N}_$])non-sealed(?![\\p{L}\\p{N}_$])",
+          "name": "storage.modifier.mvel3"
+        },
+        {
+          "match": "(?<![.\\p{L}\\p{N}_$])(?:public|private|protected|static|final|abstract|native|synchronized|transient|volatile|strictfp)(?![\\p{L}\\p{N}_$])",
+          "name": "storage.modifier.mvel3"
+        },
+        {
+          "comment": "'sealed' is a modifier before a declaration, and a name anywhere else",
+          "match": "(?<![.\\p{L}\\p{N}_$])sealed(?=\\s+[\\p{L}_$])",
+          "name": "storage.modifier.mvel3"
+        },
+        {
+          "match": "(?<![.\\p{L}\\p{N}_$])(?:package|import|class|interface|enum|extends|implements|throws|const)(?![\\p{L}\\p{N}_$])",
+          "name": "keyword.other.mvel3"
+        },
+        {
+          "comment": "'record' and 'permits' are names unless a name follows",
+          "match": "(?<![.\\p{L}\\p{N}_$])(?:record|permits)(?=\\s+[\\p{L}_$])",
+          "name": "keyword.other.mvel3"
+        }
+      ]
+    },
+    "named-operators": {
+      "comment": "Words that are operators between two values, and names anywhere else: list.contains(x), int step = 1",
+      "match": "(?<![.\\p{L}\\p{N}_$])(?:in|contains|matches|soundslike|strsim|step)(?=\\s+[\\p{L}\\p{N}_$\"\\'(\\[{])",
+      "name": "keyword.operator.word.mvel3"
+    },
+    "names": {
+      "patterns": [
+        {
+          "comment": "The last position of a list or a string: names[2..$]",
+          "match": "(?<![\\p{L}\\p{N}_$])\\$(?![\\p{L}\\p{N}_$])",
+          "name": "constant.language.end-position.mvel3"
+        },
+        {
+          "comment": "A name that starts with a capital is taken for a type",
+          "match": "(?<![\\p{L}\\p{N}_$])\\p{Lu}[\\p{L}\\p{N}_$]*",
+          "name": "entity.name.type.mvel3"
+        },
+        {
+          "match": "[\\p{L}_$][\\p{L}\\p{N}_$]*(?=\\s*\\()",
+          "name": "entity.name.function.mvel3"
+        },
+        {
+          "match": "[\\p{L}_$][\\p{L}\\p{N}_$]*",
+          "name": "variable.other.mvel3"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "match": "\\?\\.",
+          "name": "keyword.operator.null-safe.mvel3"
+        },
+        {
+          "match": "!\\.(?!\\.)",
+          "name": "keyword.operator.non-null.mvel3"
+        },
+        {
+          "match": "\\?:",
+          "name": "keyword.operator.elvis.mvel3"
+        },
+        {
+          "match": "\\.\\.\\.",
+          "name": "punctuation.definition.varargs.mvel3"
+        },
+        {
+          "match": "\\.\\.<|\\.\\.",
+          "name": "keyword.operator.range.mvel3"
+        },
+        {
+          "match": "±",
+          "name": "keyword.operator.uncertainty.mvel3"
+        },
+        {
+          "match": "->",
+          "name": "keyword.operator.arrow.mvel3"
+        },
+        {
+          "match": "::",
+          "name": "keyword.operator.method-reference.mvel3"
+        },
+        {
+          "match": ">>>=|<<=|>>=|\\*\\*=|[-+*/%&|^]=",
+          "name": "keyword.operator.assignment.mvel3"
+        },
+        {
+          "match": "\\*\\*",
+          "name": "keyword.operator.power.mvel3"
+        },
+        {
+          "match": "==|!=|<=|>=",
+          "name": "keyword.operator.comparison.mvel3"
+        },
+        {
+          "match": "&&|\\|\\||!",
+          "name": "keyword.operator.logical.mvel3"
+        },
+        {
+          "match": "\\+\\+|--",
+          "name": "keyword.operator.increment.mvel3"
+        },
+        {
+          "match": "[<>]",
+          "name": "keyword.operator.comparison.mvel3"
+        },
+        {
+          "match": "=",
+          "name": "keyword.operator.assignment.mvel3"
+        },
+        {
+          "match": "[-+*/%]",
+          "name": "keyword.operator.arithmetic.mvel3"
+        },
+        {
+          "match": "[&|^~]",
+          "name": "keyword.operator.bitwise.mvel3"
+        },
+        {
+          "match": "[?:]",
+          "name": "keyword.operator.ternary.mvel3"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "match": "\\.",
+          "name": "punctuation.accessor.mvel3"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.mvel3"
+        },
+        {
+          "match": ";",
+          "name": "punctuation.terminator.mvel3"
+        }
+      ]
+    }
+  }
+}

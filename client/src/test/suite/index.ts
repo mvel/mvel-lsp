@@ -9,7 +9,8 @@ export function run(): Promise<void> {
 		color: true
 	});
 
-	const testsRoot = path.resolve(__dirname, '..');
+	// only the tests of this folder need VS Code; those of ../grammar run with 'npm run test:grammar'
+	const testsRoot = __dirname;
 
 	return new Promise((c, e) => {
 		glob('**/**.test.js', { cwd: testsRoot }).then((files: string[]) => {
