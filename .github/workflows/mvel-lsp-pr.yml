@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: read
+  # MVEL's build takes the Permuplate plugin from GitHub Packages
+  packages: read
 
 jobs:
   mvel-lsp-build:
@@ -38,11 +40,27 @@ jobs:
           java-version: ${{ matrix.java-version }}
           distribution: 'temurin'
           cache: 'maven'
+          # GitHub Packages wants a login even for public packages; see "Build mvel/mvel main branch"
+          server-id: github-permuplate
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
 
       - name: Maven Setup
         uses: stCarolas/setup-maven@d6af6abeda15e98926a57b5aa970a96bb37f97d1 # v5
         with:
           maven-version: ${{ matrix.maven-version }}
+
+      # mvel3 needs the javaparser fork that has the AST nodes of MVEL
+      - name: Checkout mvel/javaparser-mvel main branch
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          repository: mvel/javaparser-mvel
+          ref: main
+          path: javaparser-mvel
+
+      - name: Build mvel/javaparser-mvel main branch
+        run: mvn -B clean install -DskipTests
+        working-directory: ./javaparser-mvel
 
       - name: Checkout mvel/mvel main branch
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
@@ -54,6 +72,10 @@ jobs:
       - name: Build mvel/mvel main branch
         run: mvn -B clean install -DskipTests
         working-directory: ./mvel
+        # settings.xml only names these variables; Maven reads them when it runs
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build with Maven
         run: mvn -B clean install
@@ -66,6 +88,11 @@ jobs:
           cache-dependency-path: client/package-lock.json
 
       - run: npm ci
+        working-directory: ./client
+
+      # Syntax highlighting, without starting VS Code
+      - name: Grammar Test
+        run: npm run test:grammar
         working-directory: ./client
 
       - name: Extension E2E Test for Linux
