@@ -1,28 +1,92 @@
 package org.mvel3.completion;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.Vocabulary;
 import org.mvel3.parser.antlr4.Mvel3Lexer;
 
-public class Tokens {
+/**
+ * Classifies the tokens of the MVEL3 lexer for code completion.
+ * <p>
+ * The sets are derived from the lexer's vocabulary rather than listed by hand, so a token
+ * added to the grammar is classified without a change here: a token whose literal is a
+ * word ({@code modify}, {@code step}, {@code non-sealed}) is a keyword that can be offered,
+ * {@code true}, {@code false} and {@code null} are offered where a literal can stand, and
+ * every other token (operators such as {@code ?.} or {@code **}, punctuation, literals,
+ * identifiers, comments) is ignored.
+ */
+public final class Tokens {
 
-    public static Set<Integer> IGNORED = Set.of(
-            Token.EPSILON, Token.EOF, Token.INVALID_TYPE,
+    /** Tokens that are never offered as a completion. */
+    public static final Set<Integer> IGNORED = computeIgnored();
 
-            Mvel3Lexer.DECIMAL_LITERAL, Mvel3Lexer.HEX_LITERAL,
-            Mvel3Lexer.OCT_LITERAL, Mvel3Lexer.BINARY_LITERAL, Mvel3Lexer.FLOAT_LITERAL, Mvel3Lexer.HEX_FLOAT_LITERAL,
-            Mvel3Lexer.BOOL_LITERAL, Mvel3Lexer.CHAR_LITERAL, Mvel3Lexer.STRING_LITERAL, Mvel3Lexer.TEXT_BLOCK,
-            Mvel3Lexer.NULL_LITERAL, Mvel3Lexer.LPAREN, Mvel3Lexer.RPAREN, Mvel3Lexer.LBRACE, Mvel3Lexer.RBRACE, Mvel3Lexer.LBRACK,
-            Mvel3Lexer.RBRACK, Mvel3Lexer.SEMI, Mvel3Lexer.COMMA, Mvel3Lexer.DOT, Mvel3Lexer.ASSIGN, Mvel3Lexer.GT, Mvel3Lexer.LT,
-            Mvel3Lexer.BANG, Mvel3Lexer.TILDE, Mvel3Lexer.QUESTION, Mvel3Lexer.COLON, Mvel3Lexer.EQUAL, Mvel3Lexer.LE, Mvel3Lexer.GE,
-            Mvel3Lexer.NOTEQUAL, Mvel3Lexer.AND, Mvel3Lexer.OR, Mvel3Lexer.INC, Mvel3Lexer.DEC, Mvel3Lexer.ADD, Mvel3Lexer.SUB, Mvel3Lexer.MUL,
-            Mvel3Lexer.DIV, Mvel3Lexer.BITAND, Mvel3Lexer.BITOR, Mvel3Lexer.CARET, Mvel3Lexer.MOD, Mvel3Lexer.ADD_ASSIGN, Mvel3Lexer.SUB_ASSIGN,
-            Mvel3Lexer.MUL_ASSIGN, Mvel3Lexer.DIV_ASSIGN, Mvel3Lexer.AND_ASSIGN, Mvel3Lexer.OR_ASSIGN, Mvel3Lexer.XOR_ASSIGN,
-            Mvel3Lexer.MOD_ASSIGN, Mvel3Lexer.LSHIFT_ASSIGN, Mvel3Lexer.RSHIFT_ASSIGN, Mvel3Lexer.URSHIFT_ASSIGN,
-            Mvel3Lexer.ARROW, Mvel3Lexer.COLONCOLON, Mvel3Lexer.AT, Mvel3Lexer.ELLIPSIS, Mvel3Lexer.WS, Mvel3Lexer.COMMENT,
-            Mvel3Lexer.LINE_COMMENT, Mvel3Lexer.IDENTIFIER,
-            Mvel3Lexer.BigDecimalLiteral, Mvel3Lexer.BigIntegerLiteral,
-            Mvel3Lexer.MILLISECOND_LITERAL, Mvel3Lexer.SECOND_LITERAL, Mvel3Lexer.MINUTE_LITERAL, Mvel3Lexer.HOUR_LITERAL, Mvel3Lexer.DAY_LITERAL
-    );
+    /** Tokens that the grammar's {@code identifier} rule accepts: a name, or a word that can be used as one. */
+    private static final Set<Integer> NAMES = Set.of(
+            Mvel3Lexer.IDENTIFIER, Mvel3Lexer.MODULE, Mvel3Lexer.OPEN, Mvel3Lexer.REQUIRES, Mvel3Lexer.EXPORTS,
+            Mvel3Lexer.OPENS, Mvel3Lexer.TO, Mvel3Lexer.USES, Mvel3Lexer.PROVIDES, Mvel3Lexer.WHEN, Mvel3Lexer.WITH,
+            Mvel3Lexer.TRANSITIVE, Mvel3Lexer.YIELD, Mvel3Lexer.SEALED, Mvel3Lexer.PERMITS, Mvel3Lexer.RECORD,
+            Mvel3Lexer.VAR, Mvel3Lexer.CONTAINS, Mvel3Lexer.MATCHES, Mvel3Lexer.SOUNDSLIKE, Mvel3Lexer.STRSIM,
+            Mvel3Lexer.FOREACH, Mvel3Lexer.IN, Mvel3Lexer.STEP);
+
+    private Tokens() {
+    }
+
+    /** Whether the token type is a keyword: its literal consists of letters, possibly hyphenated. */
+    public static boolean isKeyword(int tokenType) {
+        return keywordText(tokenType) != null;
+    }
+
+    /** The text of a keyword token, or null if the token type is not a keyword. */
+    public static String keywordText(int tokenType) {
+        String literal = Mvel3Lexer.VOCABULARY.getLiteralName(tokenType);
+        if (literal == null || literal.length() < 3) {
+            return null;
+        }
+        String text = literal.substring(1, literal.length() - 1);
+        return text.matches("[a-z]+(-[a-z]+)*") ? text : null;
+    }
+
+    /**
+     * The words that can be typed for a token type: the keyword itself, or the literals that
+     * the lexer reads as one token ({@code true} and {@code false}, {@code null}). Empty for
+     * every other token.
+     */
+    public static List<String> wordsOf(int tokenType) {
+        if (tokenType == Mvel3Lexer.BOOL_LITERAL) {
+            return List.of("true", "false");
+        }
+        if (tokenType == Mvel3Lexer.NULL_LITERAL) {
+            return List.of("null");
+        }
+        String keyword = keywordText(tokenType);
+        return keyword == null ? List.of() : List.of(keyword);
+    }
+
+    /** Whether the token can be a name: an identifier, or a word that the grammar also accepts as one. */
+    public static boolean isName(int tokenType) {
+        return NAMES.contains(tokenType);
+    }
+
+    /** Whether the token is a word that a user types letter by letter: a name, a keyword or a literal word. */
+    public static boolean isWord(int tokenType) {
+        return tokenType == Mvel3Lexer.IDENTIFIER || !wordsOf(tokenType).isEmpty();
+    }
+
+    private static Set<Integer> computeIgnored() {
+        Set<Integer> ignored = new HashSet<>();
+        ignored.add(Token.EPSILON);
+        ignored.add(Token.EOF);
+        ignored.add(Token.INVALID_TYPE);
+
+        Vocabulary vocabulary = Mvel3Lexer.VOCABULARY;
+        for (int tokenType = 1; tokenType <= vocabulary.getMaxTokenType(); tokenType++) {
+            if (wordsOf(tokenType).isEmpty()) {
+                ignored.add(tokenType);
+            }
+        }
+        return Set.copyOf(ignored);
+    }
 }
