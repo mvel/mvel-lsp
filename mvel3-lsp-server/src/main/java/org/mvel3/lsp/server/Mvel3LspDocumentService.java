@@ -1,5 +1,6 @@
 package org.mvel3.lsp.server;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -8,6 +9,11 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import com.google.gson.JsonObject;
+import org.eclipse.lsp4j.CodeAction;
+import org.eclipse.lsp4j.CodeActionKind;
+import org.eclipse.lsp4j.CodeActionParams;
+import org.eclipse.lsp4j.Command;
+import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionList;
 import org.eclipse.lsp4j.CompletionParams;
@@ -73,7 +79,13 @@ public class Mvel3LspDocumentService implements TextDocumentService {
     public Mvel3LspDocumentService(Mvel3LspServer server) {
         this.server = server;
         // the client is connected after the service is created
-        this.checker = new DocumentChecker(diagnostics -> server.getClient().publishDiagnostics(diagnostics));
+        this.checker = new DocumentChecker(diagnostics -> server.getClient().publishDiagnostics(diagnostics),
+                uri -> server.getProjects().now(uri));
+    }
+
+    /** Has to be called when the classes that documents use may be others than before. */
+    void classesChanged() {
+        checker.classesChanged();
     }
 
     @Override
@@ -161,6 +173,24 @@ public class Mvel3LspDocumentService implements TextDocumentService {
         String uri = params.getTextDocument().getUri();
         return ask(uri, document -> new WorkspaceEdit(
                 Map.of(uri, orRefuse(() -> document.rename(params.getPosition(), params.getNewName())))));
+    }
+
+    @Override
+    public CompletableFuture<List<Either<Command, CodeAction>>> codeAction(CodeActionParams params) {
+        String uri = params.getTextDocument().getUri();
+        return ask(uri, document -> {
+            List<Either<Command, CodeAction>> actions = new ArrayList<>();
+            for (Diagnostic error : params.getContext().getDiagnostics()) {
+                document.fixes(error).forEach((title, edit) -> {
+                    CodeAction action = new CodeAction(title);
+                    action.setKind(CodeActionKind.QuickFix);
+                    action.setDiagnostics(List.of(error));
+                    action.setEdit(new WorkspaceEdit(Map.of(uri, List.of(edit))));
+                    actions.add(Either.forRight(action));
+                });
+            }
+            return actions;
+        });
     }
 
     /** The editor shows the message of a request that fails. */

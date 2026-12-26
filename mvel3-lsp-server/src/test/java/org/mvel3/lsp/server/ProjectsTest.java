@@ -5,6 +5,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -169,5 +171,31 @@ class ProjectsTest {
     void aDocumentThatIsNoFile() throws Exception {
         assertThat(projects.of("untitled:Untitled-1").get(10, TimeUnit.SECONDS)).isNotNull();
         assertThat(projects.of("myDocument").get(10, TimeUnit.SECONDS)).isNotNull();
+    }
+
+    @Test
+    void theClassesAreAllKnown_whenTheBuildToolHasAnswered() throws Exception {
+        write("shop/pom.xml", "<project/>");
+        String inProject = workspace.resolve("shop/price.mvel").toUri().toString();
+        String outside = workspace.resolve("price.mvel").toUri().toString();
+
+        assertThat(projects.of(inProject).get(10, TimeUnit.SECONDS).isComplete()).isTrue();
+        assertThat(projects.of(outside).get(10, TimeUnit.SECONDS).isComplete()).isFalse();
+
+        projects.setSettings(new Projects.Settings(List.of(), List.of(), false));
+        assertThat(projects.of(inProject).get(10, TimeUnit.SECONDS).isComplete()).isFalse();
+    }
+
+    @Test
+    void theListenerHearsOfTheAnswerOfTheBuildTool_andOfChanges() throws Exception {
+        write("shop/pom.xml", "<project/>");
+        BlockingQueue<String> heard = new LinkedBlockingQueue<>();
+        projects.onChange(() -> heard.add("changed"));
+
+        projects.now(workspace.resolve("shop/price.mvel").toUri().toString());
+        assertThat(heard.poll(10, TimeUnit.SECONDS)).isNotNull();
+
+        projects.fileChanged(workspace.resolve("shop/src/main/java/A.java").toUri().toString());
+        assertThat(heard.poll(10, TimeUnit.SECONDS)).isNotNull();
     }
 }

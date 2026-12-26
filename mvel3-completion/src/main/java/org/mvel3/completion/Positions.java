@@ -25,6 +25,14 @@ final class Positions {
         codePointsAreChars = text.codePointCount(0, text.length()) == text.length();
     }
 
+    String text() {
+        return text;
+    }
+
+    int lineCount() {
+        return lineStarts.size();
+    }
+
     /** The index in the text of an LSP position; a position beyond a line is the end of that line. */
     int offsetOf(Position position) {
         if (position == null || position.getLine() >= lineStarts.size()) {
@@ -56,5 +64,15 @@ final class Positions {
     /** The index in the text of what ANTLR counts as the given character. */
     int offsetOfCodePoint(int codePoint) {
         return codePointsAreChars ? codePoint : text.offsetByCodePoints(0, codePoint);
+    }
+
+    /** The index in the text of a place as ANTLR names it: a line from 1 and a count of code points from 0. */
+    int offsetOfCodePoint(int line, int codePointInLine) {
+        int start = lineStarts.get(line - 1);
+        int end = line < lineStarts.size() ? lineStarts.get(line) - 1 : text.length();
+        if (codePointInLine >= text.codePointCount(start, end)) {
+            return end;
+        }
+        return text.offsetByCodePoints(start, codePointInLine);
     }
 }

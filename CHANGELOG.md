@@ -6,6 +6,8 @@ Brought up to the MVEL3 language as it is on the main branch of [mvel/mvel](http
 
 ### Features
 - Syntax errors are shown while you type, at the place where something is missing and in words; also a line without its `;` that MVEL would read together with the next one
+- Type errors are shown while you type: unknown names, members and types, values and arguments of the wrong type, missing returns
+- Quick fixes that import an unknown type or insert a missing `;`
 - Local variables, parameters, pattern variables, fields and methods are offered where they can be used, with their type
 - Go to definition, uses of a name in the document, outline, and rename in the document
 - The members of the types that a document declares are completed if they are not public, too, and also in a document with several types

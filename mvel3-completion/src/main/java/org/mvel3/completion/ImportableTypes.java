@@ -75,6 +75,17 @@ final class ImportableTypes {
         return items;
     }
 
+    /** The import of each type with a simple name, the likeliest first. */
+    Map<String, TextEdit> importsOf(String simpleName) {
+        Map<String, TextEdit> imports = new LinkedHashMap<>();
+        for (String name : project.typeIndex().named(simpleName)) {
+            if (imports.size() < LIMIT && kindOf(name).isPresent()) {
+                imports.put(name, importOf(name));
+            }
+        }
+        return imports;
+    }
+
     private CompletionItem item(String name, CompletionItemKind kind) {
         String simpleName = TypeIndex.simpleName(name);
         CompletionItem item = Mvel3CompletionHelper.createCompletionItem(simpleName, kind);

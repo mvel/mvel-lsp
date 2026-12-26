@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -21,6 +22,7 @@ import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.SimpleName;
 import org.antlr.v4.runtime.Token;
+import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DocumentSymbol;
 import org.eclipse.lsp4j.Hover;
 import org.eclipse.lsp4j.Location;
@@ -140,6 +142,28 @@ public final class Mvel3Document {
     }
 
     // ---- another name ---------------------------------------------------------------------------
+
+    /**
+     * What can be done about an error of this document: a title, and the edit that does it.
+     *
+     * @param error one that {@link SyntaxErrors} or {@link TypeErrors} found
+     */
+    public Map<String, TextEdit> fixes(Diagnostic error) {
+        String code = error.getCode() != null && error.getCode().isLeft() ? error.getCode().getLeft() : "";
+        Position end = error.getRange().getEnd();
+        if (code.equals(SyntaxErrors.MISSING_SEMICOLON)) {
+            return Map.of("Insert ';'", new TextEdit(new Range(end, end), ";"));
+        }
+        if (!code.equals(TypeErrors.UNKNOWN_TYPE)) {
+            return Map.of();
+        }
+        Positions positions = new Positions(text);
+        String name = text.substring(positions.offsetOf(error.getRange().getStart()), positions.offsetOf(end));
+        Map<String, TextEdit> fixes = new LinkedHashMap<>();
+        new ImportableTypes(project, text, new CaretContext(text, text.length())).importsOf(name)
+                .forEach((type, edit) -> fixes.put("Import '" + type + "'", edit));
+        return fixes;
+    }
 
     /**
      * Whether what is named at a position can be renamed, which it can if this document declares it.

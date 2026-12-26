@@ -223,15 +223,10 @@ final class SemanticAnalyzer {
 
     private <T> Optional<T> answer(Parsed parsed, Function<CompilationUnit, Optional<T>> question) {
         try {
-            SourceNames.mark(parsed.tree(), new Positions(parsed.unit()));
-            Node node = new Mvel3ToJavaParserVisitor(false).visit(parsed.tree());
-            if (!(node instanceof CompilationUnit unit)) {
+            CompilationUnit unit = treeOf(parsed);
+            if (unit == null) {
                 return Optional.empty();
             }
-            // CompilationUnit.addType leaves only the last type attached: the names in the others would find nothing
-            unit.getTypes().forEach(type -> type.setParentNode(unit));
-            SourceNames.restore(unit);
-            addImports(unit);
             plainNavigation(unit);
             flattenDestructuring(unit);
             lowerTupleTypes(unit);
@@ -244,6 +239,26 @@ final class SemanticAnalyzer {
             logger.debug("Nothing known about the place of completion", e);
             return Optional.empty();
         }
+    }
+
+    /** The tree as MVEL's compiler gets it, with its own nodes; empty if the unit does not parse. */
+    Optional<CompilationUnit> treeForMvel(String unit) {
+        registerMvelVisitors();
+        Parsed parsed = parse(unit);
+        return parsed.errors() > 0 ? Optional.empty() : Optional.ofNullable(treeOf(parsed));
+    }
+
+    private CompilationUnit treeOf(Parsed parsed) {
+        SourceNames.mark(parsed.tree(), new Positions(parsed.unit()));
+        Node node = new Mvel3ToJavaParserVisitor(false).visit(parsed.tree());
+        if (!(node instanceof CompilationUnit unit)) {
+            return null;
+        }
+        // CompilationUnit.addType leaves only the last type attached: the names in the others would find nothing
+        unit.getTypes().forEach(type -> type.setParentNode(unit));
+        SourceNames.restore(unit);
+        addImports(unit);
+        return unit;
     }
 
     // ---- making the tree resolvable -------------------------------------------------------------
