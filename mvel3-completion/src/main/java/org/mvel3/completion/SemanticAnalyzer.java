@@ -228,6 +228,8 @@ final class SemanticAnalyzer {
             if (!(node instanceof CompilationUnit unit)) {
                 return Optional.empty();
             }
+            // CompilationUnit.addType leaves only the last type attached: the names in the others would find nothing
+            unit.getTypes().forEach(type -> type.setParentNode(unit));
             SourceNames.restore(unit);
             addImports(unit);
             plainNavigation(unit);

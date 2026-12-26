@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.Optional;
 
 import com.github.javaparser.ast.AccessSpecifier;
+import com.github.javaparser.ast.Node;
 import com.github.javaparser.resolution.TypeSolver;
+import com.github.javaparser.resolution.declarations.AssociableToAST;
 import com.github.javaparser.resolution.declarations.ResolvedFieldDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedTypeParameterDeclaration;
@@ -97,7 +99,7 @@ final class ResolvedTypes {
         return type;
     }
 
-    /** The methods that can be called on a value of the type: public, and of an interface also when not marked so. */
+    /** The methods that can be called on a value of the type: the accessible ones, and of an interface also when not marked so. */
     static List<ResolvedMethodDeclaration> accessibleMethods(ResolvedReferenceType type, TypeSolver typeSolver) {
         List<ResolvedMethodDeclaration> methods = new ArrayList<>();
         for (ResolvedMethodDeclaration method : type.getAllMethods()) {
@@ -116,18 +118,30 @@ final class ResolvedTypes {
 
     private static boolean isAccessible(ResolvedMethodDeclaration method) {
         try {
-            return method.accessSpecifier() == AccessSpecifier.PUBLIC || method.declaringType().isInterface();
+            return method.declaringType().isInterface() || isAccessible(method.accessSpecifier(), method);
         } catch (RuntimeException e) {
             return false;
         }
     }
 
-    /** The public fields of the type and of the types it extends. */
+    /**
+     * What is public, and in the document itself what is not private either. Private members are
+     * shared by all types in one outer type, which is certain if there is only one.
+     */
+    private static boolean isAccessible(AccessSpecifier access, AssociableToAST declaration) {
+        if (access == AccessSpecifier.PUBLIC) {
+            return true;
+        }
+        return declaration.toAst().flatMap(node -> SourceNames.documentOf((Node) node))
+                .filter(unit -> access != AccessSpecifier.PRIVATE || unit.getTypes().size() == 1).isPresent();
+    }
+
+    /** The accessible fields of the type and of the types it extends. */
     static List<ResolvedFieldDeclaration> accessibleFields(ResolvedReferenceType type) {
         List<ResolvedFieldDeclaration> fields = new ArrayList<>();
         type.getTypeDeclaration().ifPresent(declaration -> {
             for (ResolvedFieldDeclaration field : declaration.getAllFields()) {
-                if (field.accessSpecifier() == AccessSpecifier.PUBLIC) {
+                if (isAccessible(field.accessSpecifier(), field)) {
                     fields.add(field);
                 }
             }
@@ -176,7 +190,7 @@ final class ResolvedTypes {
     }
 
     /**
-     * The type of a property of a value: what its getter returns, or else the type of the public
+     * The type of a property of a value: what its getter returns, or else the type of the
      * field of that name.
      */
     static Optional<ResolvedType> propertyType(ResolvedType owner, String property, TypeSolver typeSolver) {

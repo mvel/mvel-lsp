@@ -2,12 +2,16 @@ package org.mvel3.completion;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.Node;
+import com.github.javaparser.ast.body.CompactConstructorDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.body.EnumConstantDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
@@ -27,14 +31,18 @@ import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
+import com.github.javaparser.ast.expr.SwitchExpr;
 import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.ast.stmt.ForEachStmt;
+import com.github.javaparser.ast.stmt.SwitchEntry;
+import com.github.javaparser.ast.stmt.SwitchStmt;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.resolution.MethodUsage;
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.declarations.AssociableToAST;
 import com.github.javaparser.resolution.declarations.ResolvedConstructorDeclaration;
+import com.github.javaparser.resolution.declarations.ResolvedDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedEnumConstantDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedFieldDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
@@ -61,6 +69,8 @@ final class Elements {
     private final TypeSolver typeSolver;
     private final Documentation documentation;
     private final SemanticAnalyzer analyzer;
+    /** What the variables hold, by the names that declare them. */
+    private final Map<SimpleName, Optional<SemanticAnalyzer.Scope>> variables = new IdentityHashMap<>();
 
     Elements(CompilationUnit unit, SemanticAnalyzer analyzer, ProjectClasses project) {
         this.unit = unit;
@@ -94,14 +104,14 @@ final class Elements {
         }
         if (parent instanceof VariableDeclarator declarator) {
             return declarator.getParentNode().orElse(null) instanceof FieldDeclaration
-                    ? Optional.of(field(typeAround(declarator), declarator.getType(), simple)) : Optional.of(variable(simple, typeOf(declarator)));
+                    ? Optional.of(field(typeAround(declarator), declarator.getType(), simple)) : Optional.of(variable(simple, () -> typeOf(declarator)));
         }
         if (parent instanceof Parameter parameter) {
             return Optional.of(parameter.getParentNode().orElse(null) instanceof RecordDeclaration
-                    ? field(typeAround(parameter), parameter.getType(), simple) : variable(simple, typeOf(parameter)));
+                    ? field(typeAround(parameter), parameter.getType(), simple) : variable(simple, () -> typeOf(parameter)));
         }
         if (parent instanceof TypePatternExpr pattern) {
-            return Optional.of(variable(simple, pattern.getType().asString()));
+            return Optional.of(variable(simple, () -> pattern.getType().asString()));
         }
         if (parent instanceof MethodDeclaration method) {
             return Optional.of(method(method.resolve(), null, null));
@@ -109,9 +119,12 @@ final class Elements {
         if (parent instanceof ConstructorDeclaration constructor) {
             return Optional.of(constructor(constructor.resolve()));
         }
+        if (parent instanceof CompactConstructorDeclaration) {
+            return Renaming.typeAround(parent).map(type -> type(type.resolve()));
+        }
         if (parent instanceof EnumConstantDeclaration constant) {
             String type = typeAround(constant);
-            return Optional.of(new Element(Element.Kind.FIELD, constant.getNameAsString(), signature(type, type, constant.getNameAsString()), simple, null));
+            return Optional.of(new Element(Element.Kind.FIELD, constant.getNameAsString(), () -> signature(type, type, constant.getNameAsString()), simple, null));
         }
         if (parent instanceof TypeDeclaration<?> type) {
             return Optional.of(type(type.resolve()));
@@ -123,7 +136,7 @@ final class Elements {
             return name(expression);
         }
         if (parent instanceof FieldAccessExpr access) {
-            return scope(access).filter(SemanticAnalyzer.Scope::isType).map(scope -> type(scope.type()))
+            return (startsWithVariable(access) ? Optional.<SemanticAnalyzer.Scope>empty() : scope(access)).filter(SemanticAnalyzer.Scope::isType).map(scope -> type(scope.type()))
                     .or(() -> scope(access.getScope()).flatMap(scope -> member(scope, access.getNameAsString(), isAssigned(access))));
         }
         if (parent instanceof MethodCallExpr call) {
@@ -143,6 +156,16 @@ final class Elements {
                 return property;
             }
         }
+        if (expression.getParentNode().orElse(null) instanceof SwitchEntry entry && entry.getLabels().contains(expression)) {
+            // the constant of an enum has no qualifier there
+            Node choice = entry.getParentNode().orElse(null);
+            Optional<Element> constant = Optional.ofNullable(choice instanceof SwitchStmt statement ? statement.getSelector()
+                            : choice instanceof SwitchExpr value ? value.getSelector() : null)
+                    .flatMap(this::scope).flatMap(scope -> member(scope, name, false)).filter(element -> element.kind() == Element.Kind.FIELD);
+            if (constant.isPresent()) {
+                return constant;
+            }
+        }
         Optional<NamesInScope.Found> found = NamesInScope.find(expression.getName(), name, typeSolver);
         if (found.isPresent()) {
             return found.map(this::declared);
@@ -151,25 +174,32 @@ final class Elements {
     }
 
     private Element declared(NamesInScope.Found found) {
-        String type = found.type() == null ? "?" : found.type();
+        Supplier<String> type = () -> found.type() == null ? "?" : found.type();
         if (found.inherited() != null) {
-            return new Element(Element.Kind.FIELD, found.name(), signature(type, found.inherited().type(), found.name()), null, found.inherited());
+            return new Element(Element.Kind.FIELD, found.name(), () -> signature(type.get(), found.inherited().type(), found.name()), null, found.inherited());
         }
         return switch (found.kind()) {
             case Field, EnumMember -> new Element(Element.Kind.FIELD, found.name(),
-                    signature(type, typeAround(found.declaration()), found.name()), found.declaration(), null);
+                    () -> signature(type.get(), typeAround(found.declaration()), found.name()), found.declaration(), null);
             default -> variable(found.declaration(), type);
         };
     }
 
-    private static Element variable(SimpleName name, String type) {
-        String signature = (type == null ? "" : MemberItems.withoutPackages(type) + " ") + name.getIdentifier();
-        return new Element(Element.Kind.VARIABLE, name.getIdentifier(), signature, name, null);
+    private static Element variable(SimpleName name, Supplier<String> typeText) {
+        return new Element(Element.Kind.VARIABLE, name.getIdentifier(), () -> {
+            String type;
+            try {
+                type = typeText.get();
+            } catch (RuntimeException | StackOverflowError e) {
+                type = null; // its value cannot be understood
+            }
+            return (type == null ? "" : MemberItems.withoutPackages(type) + " ") + name.getIdentifier();
+        }, name, null);
     }
 
     private static Element field(String owner, Type type, SimpleName name) {
         return new Element(Element.Kind.FIELD, name.getIdentifier(),
-                signature(MemberItems.withoutPackages(type.asString()), owner, name.getIdentifier()), name, null);
+                () -> signature(MemberItems.withoutPackages(type.asString()), owner, name.getIdentifier()), name, null);
     }
 
     private String typeOf(VariableDeclarator declarator) {
@@ -245,7 +275,7 @@ final class Elements {
         List<String> parameters = type.getTypeParameters().stream().map(parameter -> parameter.getName()).toList();
         String signature = kind + type.getQualifiedName() + (parameters.isEmpty() ? "" : "<" + String.join(", ", parameters) + ">");
         SimpleName declaration = declarationOf(type);
-        return new Element(Element.Kind.TYPE, type.getName(), signature, declaration, declaration == null ? Member.of(type) : null);
+        return new Element(Element.Kind.TYPE, type.getName(), () -> signature, declaration, declaration == null ? Member.of(type) : null);
     }
 
     // ---- members --------------------------------------------------------------------------------
@@ -255,15 +285,22 @@ final class Elements {
         ResolvedReferenceType owner = ownerOf(scope);
         if (owner == null) {
             return scope.valueType() != null && scope.valueType().isArray() && name.equals("length")
-                    ? Optional.of(new Element(Element.Kind.FIELD, name, "int length", null, null)) : Optional.empty();
+                    ? Optional.of(new Element(Element.Kind.FIELD, name, () -> "int length", null, null)) : Optional.empty();
         }
         ResolvedReferenceTypeDeclaration type = owner.getTypeDeclaration().orElseThrow();
         if (type.isEnum()) {
             for (ResolvedEnumConstantDeclaration constant : type.asEnum().getEnumConstants()) {
                 if (constant.getName().equals(name)) {
                     SimpleName declaration = nameIn(constant);
-                    return Optional.of(new Element(Element.Kind.FIELD, name, signature(type.getName(), type.getQualifiedName(), name),
+                    return Optional.of(new Element(Element.Kind.FIELD, name, () -> signature(type.getName(), type.getQualifiedName(), name),
                             declaration, declaration == null ? new Member(type.getQualifiedName(), name, null) : null));
+                }
+            }
+        }
+        if (type.toAst().orElse(null) instanceof RecordDeclaration declaration && isInDocument(declaration)) {
+            for (Parameter component : declaration.getParameters()) {
+                if (component.getNameAsString().equals(name)) {
+                    return Optional.of(field(type.getName(), component.getType(), component.getName()));
                 }
             }
         }
@@ -286,7 +323,7 @@ final class Elements {
     private Element field(ResolvedReferenceType owner, ResolvedFieldDeclaration field) {
         SimpleName declaration = nameIn(field);
         return new Element(Element.Kind.FIELD, field.getName(),
-                signature(MemberItems.describe(owner, field), field.declaringType().getQualifiedName(), field.getName()),
+                () -> signature(MemberItems.describe(owner, field), field.declaringType().getQualifiedName(), field.getName()),
                 declaration, declaration == null ? Member.of(field) : null);
     }
 
@@ -362,9 +399,11 @@ final class Elements {
 
     private Element method(ResolvedMethodDeclaration method, ResolvedReferenceType owner, MethodUsage usage) {
         String name = method.getName();
-        String result = usage != null ? MemberItems.describe(usage.returnType()) : describe(owner, method.getReturnType());
-        String signature = signature(result, method.declaringType().getQualifiedName(), name)
-                + "(" + String.join(", ", parameters(method, owner, usage)) + ")";
+        Supplier<String> signature = () -> {
+            String result = usage != null ? MemberItems.describe(usage.returnType()) : describe(owner, method.getReturnType());
+            return signature(result, method.declaringType().getQualifiedName(), name)
+                    + "(" + String.join(", ", parameters(method, owner, usage)) + ")";
+        };
         SimpleName declaration = nameIn(method);
         return new Element(Element.Kind.METHOD, name, signature, declaration, declaration == null ? Member.of(method) : null);
     }
@@ -375,7 +414,7 @@ final class Elements {
             declaration = declarationOf(constructor.declaringType()); // the constructor that nobody wrote
         }
         return new Element(Element.Kind.CONSTRUCTOR, constructor.getName(),
-                constructor.getName() + "(" + String.join(", ", parameters(constructor, null, null)) + ")",
+                () -> constructor.getName() + "(" + String.join(", ", parameters(constructor, null, null)) + ")",
                 declaration, declaration == null ? Member.of(constructor) : null);
     }
 
@@ -427,6 +466,31 @@ final class Elements {
     // ---- around a name --------------------------------------------------------------------------
 
     private Optional<SemanticAnalyzer.Scope> scope(Expression expression) {
+        if (expression instanceof NameExpr name) {
+            // a variable has the same type wherever it is used, and to find it again takes long in a long method
+            SimpleName declaration = NamesInScope.find(name, name.getNameAsString(), typeSolver)
+                    .map(NamesInScope.Found::declaration).orElse(null);
+            if (declaration != null) {
+                Optional<SemanticAnalyzer.Scope> known = variables.get(declaration);
+                if (known == null) {
+                    known = resolve(expression);
+                    variables.put(declaration, known);
+                }
+                return known;
+            }
+        }
+        return resolve(expression);
+    }
+
+    private boolean startsWithVariable(FieldAccessExpr access) {
+        Expression first = access;
+        while (first instanceof FieldAccessExpr part) {
+            first = part.getScope();
+        }
+        return !(first instanceof NameExpr name) || NamesInScope.find(name, name.getNameAsString(), typeSolver).isPresent();
+    }
+
+    private Optional<SemanticAnalyzer.Scope> resolve(Expression expression) {
         try {
             return analyzer.resolve(expression);
         } catch (RuntimeException e) {
@@ -484,6 +548,11 @@ final class Elements {
             return null;
         }
         Node node = associable.toAst().map(found -> (Node) found).filter(this::isInDocument).orElse(null);
+        if (node instanceof RecordDeclaration type && declaration instanceof ResolvedDeclaration accessor) {
+            // the method that a record has for each component
+            return type.getParameters().stream().filter(component -> component.getNameAsString().equals(accessor.getName()))
+                    .map(Parameter::getName).findFirst().orElse(null);
+        }
         if (node instanceof FieldDeclaration field && declaration instanceof ResolvedValueDeclaration value) {
             return field.getVariables().stream().filter(variable -> variable.getNameAsString().equals(value.getName()))
                     .map(VariableDeclarator::getName).findFirst().orElse(null);

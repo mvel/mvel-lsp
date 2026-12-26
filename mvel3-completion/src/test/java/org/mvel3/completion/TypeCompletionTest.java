@@ -25,6 +25,18 @@ import static org.mvel3.completion.CompletionFixture.labelsAt;
 class TypeCompletionTest {
 
     @Test
+    void membersThatAreNotPublic_inTheDocument() {
+        assertThat(labelsAt("class A { private int f; void m() { this.<caret> } }")).contains("f", "m");
+        assertThat(labelsAt("class A { private int f; int g; } class B { void m(A a) { a.<caret> } }")).contains("g").doesNotContain("f");
+    }
+
+    @Test
+    void inTheFirstOfTwoTypes() {
+        assertThat(labelsAt("class A { String s; void m() { this.<caret> } }\nclass B { }")).contains("s");
+        assertThat(labelsAt("class A { String s; void m() { s.<caret> } }\nclass B { }")).contains("length");
+    }
+
+    @Test
     void inlineCast_offersImportedTypes() {
         assertThat(labelsAt(inClinic("waiting#<caret>"))).contains("Person", "Address", "List", "String");
     }

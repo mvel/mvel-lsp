@@ -7,10 +7,12 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -25,6 +27,10 @@ import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.nodeTypes.NodeWithJavadoc;
+import com.github.javaparser.ast.expr.SimpleName;
+import org.eclipse.lsp4j.Location;
+import org.eclipse.lsp4j.Position;
+import org.eclipse.lsp4j.Range;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,6 +44,9 @@ final class Sources {
 
     /** How many files are kept read; asking again for the same type is what happens while typing. */
     private static final int MAX_CACHED = 50;
+
+    /** Holds the files that were copied out of archives, until the program ends. */
+    private static Path copies;
 
     /** A source file. The entry is null for one that is not inside an archive. */
     record Source(Path file, String entry, String text, CompilationUnit unit) {
@@ -146,6 +155,61 @@ final class Sources {
                     .replaceAll("(?m)^[ \\t]*\\*+ ?", "").replace("\r", "").strip()).filter(text -> !text.isEmpty());
         }
         return Optional.empty();
+    }
+
+    /**
+     * Where the name of a declaration is. For a source that is inside an archive, that is in a copy
+     * of it, because an editor cannot open the one in the archive.
+     */
+    static Optional<Location> locationOf(Declared<? extends Node> declared, String name) {
+        Node node = declared.node();
+        Optional<com.github.javaparser.Range> place = node.findFirst(SimpleName.class, found -> found.getIdentifier().equals(name))
+                .flatMap(Node::getRange).or(node::getRange);
+        try {
+            Path file = fileOf(declared.source());
+            return place.map(range -> new Location(file.toUri().toString(), new Range(
+                    new Position(range.begin.line - 1, range.begin.column - 1), new Position(range.end.line - 1, range.end.column))));
+        } catch (IOException e) {
+            logger.warn("Cannot copy {} out of {}", declared.source().entry(), declared.source().file(), e);
+            return Optional.empty();
+        }
+    }
+
+    private static Path fileOf(Source source) throws IOException {
+        if (source.entry() == null) {
+            return source.file();
+        }
+        Path archive = copies().resolve(source.file().getFileName() + "-" + Integer.toHexString(source.file().hashCode())).normalize();
+        Path copy = archive.resolve(source.entry()).normalize();
+        if (!copy.startsWith(archive)) {
+            throw new IOException("Not a name of a file: " + source.entry());
+        }
+        if (!Files.exists(copy)) {
+            Files.createDirectories(copy.getParent());
+            Files.writeString(copy, source.text());
+            copy.toFile().setReadOnly(); // nothing would come of changing it
+        }
+        return copy;
+    }
+
+    private static synchronized Path copies() throws IOException {
+        if (copies == null) {
+            Path folder = Files.createTempDirectory("mvel3-sources");
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> delete(folder)));
+            copies = folder;
+        }
+        return copies;
+    }
+
+    private static void delete(Path folder) {
+        try (Stream<Path> files = Files.walk(folder)) {
+            files.sorted(Comparator.reverseOrder()).forEach(file -> {
+                file.toFile().setWritable(true); // Windows deletes no file that is read-only
+                file.toFile().delete();
+            });
+        } catch (IOException e) {
+            logger.debug("Cannot delete {}", folder, e);
+        }
     }
 
     // ---- files ----------------------------------------------------------------------------------

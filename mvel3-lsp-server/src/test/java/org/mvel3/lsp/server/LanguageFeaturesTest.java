@@ -6,24 +6,35 @@ import java.util.List;
 
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionParams;
+import org.eclipse.lsp4j.DefinitionParams;
 import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
+import org.eclipse.lsp4j.DocumentHighlightParams;
+import org.eclipse.lsp4j.DocumentSymbolParams;
 import org.eclipse.lsp4j.Hover;
 import org.eclipse.lsp4j.HoverParams;
 import org.eclipse.lsp4j.InitializeParams;
+import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.Position;
+import org.eclipse.lsp4j.PrepareRenameParams;
+import org.eclipse.lsp4j.ReferenceContext;
+import org.eclipse.lsp4j.ReferenceParams;
+import org.eclipse.lsp4j.RenameParams;
 import org.eclipse.lsp4j.ServerCapabilities;
 import org.eclipse.lsp4j.SignatureHelpParams;
 import org.eclipse.lsp4j.TextDocumentContentChangeEvent;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TextDocumentItem;
+import org.eclipse.lsp4j.TextEdit;
 import org.eclipse.lsp4j.VersionedTextDocumentIdentifier;
 import org.eclipse.lsp4j.WorkspaceFolder;
+import org.eclipse.lsp4j.jsonrpc.ResponseErrorException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mvel3.lsp.server.TestHelperMethods.getMvel3LspServerForDocument;
 
 /** What the server answers about a document of a project. The answers themselves are tested with the engine. */
@@ -74,6 +85,39 @@ class LanguageFeaturesTest {
         assertThat(service.hover(new HoverParams(document, new Position(1, 2))).join().getContents().getRight().getValue()).contains("int dose");
         assertThat(service.hover(new HoverParams(document, new Position(0, 9))).join()).isNull();
         assertThat(service.hover(new HoverParams(new TextDocumentIdentifier("file:///other.mvel"), new Position(0, 0))).join()).isNull();
+    }
+
+    @Test
+    void definition() {
+        Location location = service.definition(new DefinitionParams(document, new Position(1, 6))).join().getLeft().get(0);
+        assertThat(location.getUri()).isEqualTo(source.toUri().toString());
+        assertThat(location.getRange().getStart()).isEqualTo(new Position(3, 18));
+        Location variable = service.definition(new DefinitionParams(document, new Position(1, 1))).join().getLeft().get(0);
+        assertThat(variable.getUri()).isEqualTo(document.getUri());
+        assertThat(service.definition(new DefinitionParams(document, new Position(0, 9))).join().getLeft()).isEmpty();
+    }
+
+    @Test
+    void usesOfAName() {
+        assertThat(service.references(new ReferenceParams(document, new Position(1, 1), new ReferenceContext(false))).join())
+                .singleElement().satisfies(use -> assertThat(use.getRange().getStart()).isEqualTo(new Position(1, 0)));
+        assertThat(service.documentHighlight(new DocumentHighlightParams(document, new Position(1, 1))).join()).hasSize(2);
+    }
+
+    @Test
+    void outline() {
+        assertThat(service.documentSymbol(new DocumentSymbolParams(document)).join())
+                .extracting(symbol -> symbol.getRight().getName()).containsExactly("dose");
+    }
+
+    @Test
+    void rename() {
+        assertThat(service.prepareRename(new PrepareRenameParams(document, new Position(1, 1))).join().getSecond().getPlaceholder())
+                .isEqualTo("dose");
+        assertThat(service.rename(new RenameParams(document, new Position(1, 1), "pill")).join().getChanges().get(document.getUri()))
+                .extracting(TextEdit::getNewText).containsExactly("pill", "pill");
+        assertThatThrownBy(() -> service.rename(new RenameParams(document, new Position(1, 6), "pill")).join())
+                .hasRootCauseInstanceOf(ResponseErrorException.class).hasMessageContaining("'drug' is not declared in this document");
     }
 
     @Test

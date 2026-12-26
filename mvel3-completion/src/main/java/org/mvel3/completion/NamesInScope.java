@@ -87,11 +87,16 @@ final class NamesInScope {
     /**
      * A name and what declares it.
      *
-     * @param type        the type of a variable or a field, the parameters and the result of a method; may be null
+     * @param typeText    the type of a variable or a field, the parameters and the result of a method; may be null
      * @param declaration the name where it is declared in the document, or null if it is inherited
      * @param inherited   the member that is inherited, or null
      */
-    record Found(String name, CompletionItemKind kind, String type, SimpleName declaration, Member inherited) {
+    record Found(String name, CompletionItemKind kind, Supplier<String> typeText, SimpleName declaration, Member inherited) {
+
+        /** That can take a while: the type of a {@code var} is worked out from its value. */
+        String type() {
+            return typeText.get();
+        }
     }
 
     private NamesInScope(Node place, String wanted, TypeSolver typeSolver) {
@@ -367,6 +372,6 @@ final class NamesInScope {
         if (!isWritten(name) || name.contains("$") || byName.containsKey(name) || (wanted != null && (!wanted.equals(name) || kind == CompletionItemKind.Method))) {
             return;
         }
-        byName.put(name, new Found(name, kind, type.get(), declaration, inherited));
+        byName.put(name, new Found(name, kind, type, declaration, inherited));
     }
 }

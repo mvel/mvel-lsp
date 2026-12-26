@@ -2,6 +2,7 @@ package org.mvel3.completion;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -34,6 +35,10 @@ final class SourceNames {
     private static final DataKey<Integer> OFFSET = new DataKey<>() {
     };
 
+    /** Set for the unit that is the document, not a source that was read because of it. */
+    private static final DataKey<Boolean> DOCUMENT = new DataKey<>() {
+    };
+
     private static final Pattern MARK = Pattern.compile("\\$\\$(\\d+)\\$\\$");
 
     private SourceNames() {
@@ -64,6 +69,7 @@ final class SourceNames {
 
     /** Gives the names their own text back. */
     static void restore(CompilationUnit unit) {
+        unit.setData(DOCUMENT, true);
         forEachNode(unit, node -> {
             if (node instanceof SimpleName name) {
                 name.setIdentifier(restored(name, name.getIdentifier()));
@@ -107,6 +113,11 @@ final class SourceNames {
             node.setData(OFFSET, offset);
         }
         return mark.replaceAll("");
+    }
+
+    /** The unit of a node if that is the document that is asked about. */
+    static Optional<CompilationUnit> documentOf(Node node) {
+        return node.findCompilationUnit().filter(unit -> unit.containsData(DOCUMENT));
     }
 
     /** Where the name of a node starts in the text, or null if it is not written there. */
