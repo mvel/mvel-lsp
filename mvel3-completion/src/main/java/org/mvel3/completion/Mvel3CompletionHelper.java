@@ -33,6 +33,8 @@ import org.slf4j.LoggerFactory;
  *   <li>after {@code value.}, {@code value?.} or {@code value!.}: the members of the value, and
  *       after {@code TypeName.} the static members of the type;</li>
  *   <li>after {@code root./} or {@code root./step/}: the properties that an OOPath can step to;</li>
+ *   <li>where a value can start: the variables, parameters, fields and methods that can be named
+ *       there without a qualifier;</li>
  *   <li>anywhere else: the words that the grammar allows there (keywords, {@code true},
  *       {@code false}, {@code null}, named operators such as {@code in} and {@code contains}),
  *       the imported types where a type or a value can start, and inside {@code with},
@@ -50,7 +52,7 @@ public class Mvel3CompletionHelper {
             Mvel3Lexer.IN, Mvel3Lexer.CONTAINS, Mvel3Lexer.MATCHES, Mvel3Lexer.SOUNDSLIKE, Mvel3Lexer.STRSIM);
 
     /** A script is analysed as the body of a method. */
-    private static final String SCRIPT_HEAD = "class Script__ { void run__() {\n";
+    private static final String SCRIPT_HEAD = "class __Script { void __run() {\n";
     private static final String SCRIPT_TAIL = "\n}}";
 
     private static final String COMPILATION_UNIT_TEMPLATE =
@@ -180,16 +182,54 @@ public class Mvel3CompletionHelper {
             scopeAt(text, caret, block.startOffset(), target, block.startOffset())
                     .filter(scope -> !scope.isType())
                     .ifPresent(scope -> new MemberItems(typeSolver()).propertiesOf(scope.valueType())
-                            .forEach(item -> items.putIfAbsent(item.getLabel(), item)));
+                            .forEach(item -> {
+                                item.setSortText("!0" + item.getLabel());
+                                items.putIfAbsent(item.getLabel(), item);
+                            }));
         }
 
-        for (CodeCompletionCore.CandidatesCollection candidates : new GrammarCandidates(caret).collect()) {
-            addWords(items, candidates);
+        List<CodeCompletionCore.CandidatesCollection> allCandidates = candidatesAt(text, caret);
+        if (allCandidates.stream().anyMatch(Mvel3CompletionHelper::canNameAValue)) {
+            List<String> versions = versionsOf(text, caret, caret.nameStartOffset(), "", caret.caretOffset());
+            analyzer().namesAtMarker(versions).forEach(item -> items.putIfAbsent(item.getLabel(), item));
+        }
+        List<String> documentTypes = caret.declaredTypeNames();
+        for (CodeCompletionCore.CandidatesCollection candidates : allCandidates) {
+            addWords(items, candidates, documentTypes);
         }
         return new ArrayList<>(items.values());
     }
 
-    private void addWords(Map<String, CompletionItem> items, CodeCompletionCore.CandidatesCollection candidates) {
+    /** What the grammar allows at the caret, also when a statement before it is broken. */
+    private static List<CodeCompletionCore.CandidatesCollection> candidatesAt(String text, CaretContext caret) {
+        List<CodeCompletionCore.CandidatesCollection> candidates = new GrammarCandidates(caret).collect();
+        if (candidates.stream().anyMatch(found -> !found.tokens.isEmpty() || !found.rules.isEmpty())) {
+            return candidates;
+        }
+        // the walk does not get past a broken statement: leave it out
+        int nameStart = caret.nameStartOffset();
+        String withMarker = text.substring(0, nameStart) + SemanticAnalyzer.MARKER + ";" + caret.closersAt(nameStart);
+        return BrokenStatements.removedFrom(withMarker, SemanticAnalyzer.MARKER)
+                .map(repaired -> {
+                    int place = repaired.indexOf(SemanticAnalyzer.MARKER);
+                    String before = repaired.substring(0, place);
+                    return new GrammarCandidates(new CaretContext(before, place)).collect();
+                }).orElse(candidates);
+    }
+
+    /**
+     * Whether a variable can be named: where {@code null} can stand, a value can start; and the
+     * target of {@code modify} is a name. The callers of the rule {@code identifier} alone do not
+     * tell, because the walk reports only one of the ways that lead to it.
+     */
+    private static boolean canNameAValue(CodeCompletionCore.CandidatesCollection candidates) {
+        List<Integer> callers = candidates.rules.getOrDefault(Mvel3Parser.RULE_identifier, List.of());
+        return candidates.tokens.containsKey(Mvel3Lexer.NULL_LITERAL)
+                || (!callers.isEmpty() && callers.get(callers.size() - 1) == Mvel3Parser.RULE_modifyStatement);
+    }
+
+    private void addWords(Map<String, CompletionItem> items, CodeCompletionCore.CandidatesCollection candidates,
+                          List<String> documentTypes) {
         for (Integer tokenType : candidates.tokens.keySet()) {
             for (String word : Tokens.wordsOf(tokenType)) {
                 CompletionItemKind kind = tokenType == Mvel3Lexer.INSTANCEOF ? CompletionItemKind.Operator : CompletionItemKind.Keyword;
@@ -207,13 +247,13 @@ public class Mvel3CompletionHelper {
                     boolean constructorReference = caller == Mvel3Parser.RULE_classType
                             && callerOfCaller == Mvel3Parser.RULE_expression;
                     if (!constructorReference) {
-                        addTypes(items);
+                        addTypes(items, documentTypes);
                     }
                 }
                 case Mvel3Parser.RULE_identifier -> {
                     // a value can start with a type: Math.max(...), new Person()
                     if (caller == Mvel3Parser.RULE_primary || caller == Mvel3Parser.RULE_createdName) {
-                        addTypes(items);
+                        addTypes(items, documentTypes);
                     }
                 }
                 case Mvel3Parser.RULE_infixIdentifier -> {
@@ -230,7 +270,10 @@ public class Mvel3CompletionHelper {
         }
     }
 
-    private void addTypes(Map<String, CompletionItem> items) {
+    private void addTypes(Map<String, CompletionItem> items, List<String> documentTypes) {
+        for (String type : documentTypes) {
+            items.putIfAbsent(type, createCompletionItem(type, CompletionItemKind.Class));
+        }
         for (Map.Entry<String, String> imported : importedClasses.entrySet()) {
             CompletionItem item = createCompletionItem(imported.getValue(), CompletionItemKind.Class);
             item.setDetail(imported.getKey());
@@ -249,18 +292,35 @@ public class Mvel3CompletionHelper {
      * @param resumeAt where the document continues after the member name
      */
     private Optional<Scope> scopeAt(String text, CaretContext caret, int insertAt, String access, int resumeAt) {
+        return analyzer().scopeOfMarker(versionsOf(text, caret, insertAt, access, resumeAt));
+    }
+
+    private SemanticAnalyzer analyzer() {
+        return new SemanticAnalyzer(typeSolver(), importedClasses.keySet());
+    }
+
+    /** The document with the marker in it, in the versions that {@link SemanticAnalyzer} tries. */
+    private static List<String> versionsOf(String text, CaretContext caret, int insertAt, String access, int resumeAt) {
         String head = text.substring(0, insertAt) + access + SemanticAnalyzer.MARKER;
         String tail = text.substring(resumeAt);
-        List<String> versions = List.of(
-                head + tail,                               // the member is in the middle of an expression
-                head + ";" + tail,                         // the statement ends here, another one follows
-                head + caret.closersAt(insertAt) + ";");   // nothing after the caret can be relied on
+        String closers = caret.closersAt(insertAt);
+        List<String> versions = new ArrayList<>(List.of(
+                head + tail,               // the member is in the middle of an expression
+                head + ";" + tail,         // the statement ends here, another one follows
+                head + closers + ";"));    // nothing after the caret can be relied on
+        int body = 0;
+        while (body < closers.length() && closers.charAt(body) == ')') {
+            body++;
+        }
+        if (body > 0) {
+            // the header of a statement that needs a block: switch (, modify (
+            versions.add(head + closers.substring(0, body) + " { }" + closers.substring(body) + ";");
+        }
 
         boolean script = caret.documentKind() == DocumentKind.SCRIPT;
-        List<String> units = script
+        return script
                 ? versions.stream().map(version -> SCRIPT_HEAD + version + SCRIPT_TAIL).toList()
                 : versions;
-        return new SemanticAnalyzer(typeSolver(), importedClasses.keySet()).scopeOfMarker(units);
     }
 
     private TypeSolver typeSolver() {

@@ -44,6 +44,8 @@ import org.mvel3.parser.antlr4.Mvel3Parser;
 public final class SyntaxErrors {
 
     static final String SOURCE = "mvel";
+    /** The code of the errors that a {@code ;} after their range mends. */
+    static final String MISSING_SEMICOLON = "missing-semicolon";
 
     private static final int MAX_ERRORS = 100;
     /** More alternatives than this say nothing to a reader. */
@@ -96,6 +98,22 @@ public final class SyntaxErrors {
                 ? parser.compilationunit() : parser.mvelStart();
         findJoinedLines(tree, tokens);
         errors.sort((a, b) -> Integer.compare(a.getRange().getStart().getLine(), b.getRange().getStart().getLine()));
+    }
+
+    static boolean isError(Diagnostic diagnostic) {
+        return diagnostic.getSeverity() == DiagnosticSeverity.Error;
+    }
+
+    /** Whether a tree that has no error reads two lines as one, because a {@code ;} is missing. */
+    static boolean hasJoinedLines(String text, ParseTree tree, CommonTokenStream tokens) {
+        SyntaxErrors syntaxErrors = new SyntaxErrors(text);
+        syntaxErrors.findJoinedLines(tree, tokens);
+        return !syntaxErrors.errors.isEmpty();
+    }
+
+    /** Whether a {@code ;} after the range of the diagnostic is all that is missing. */
+    static boolean isMissingSemicolon(Diagnostic diagnostic) {
+        return diagnostic.getCode() != null && MISSING_SEMICOLON.equals(diagnostic.getCode().getLeft());
     }
 
     // ---- from the lexer -------------------------------------------------------------------------
@@ -160,7 +178,11 @@ public final class SyntaxErrors {
 
     private void missing(Parser recognizer, String what, Token previous, Token next) {
         if (!followsUnreadable(previous, next) && !isFalseAlarmInParameters(recognizer)) {
-            add("Missing " + what, lastCharacterOf(previous));
+            if (what.equals("';'")) {
+                missingSemicolon(previous);
+            } else {
+                add("Missing " + what, lastCharacterOf(previous));
+            }
         }
     }
 
@@ -183,7 +205,7 @@ public final class SyntaxErrors {
         // a statement that goes on in the next line most often lacks its end
         if (previous != null && expectedTokens.contains(Mvel3Parser.SEMI) && !expectedTokens.contains(Mvel3Parser.RBRACE)
                 && (previous.getLine() < token.getLine() || token.getType() == Mvel3Parser.RBRACE)) {
-            add("Missing ';'", lastCharacterOf(previous));
+            missingSemicolon(previous);
             return;
         }
         List<String> expected = describe(expectedTokens);
@@ -312,10 +334,10 @@ public final class SyntaxErrors {
             return;
         }
         if (name.getType() == Mvel3Lexer.VAR) {
-            add("Missing ';'", lastCharacterOf(previous));
+            missingSemicolon(previous);
         } else {
             add("Is a ';' missing? '" + name.getText() + "' in the next line is read as " + readAs,
-                    lastCharacterOf(previous), DiagnosticSeverity.Warning);
+                    lastCharacterOf(previous), DiagnosticSeverity.Warning, MISSING_SEMICOLON);
         }
     }
 
@@ -338,12 +360,16 @@ public final class SyntaxErrors {
     }
 
     private void add(String message, Range range) {
-        add(message, range, DiagnosticSeverity.Error);
+        add(message, range, DiagnosticSeverity.Error, null);
     }
 
-    private void add(String message, Range range, DiagnosticSeverity severity) {
+    private void missingSemicolon(Token previous) {
+        add("Missing ';'", lastCharacterOf(previous), DiagnosticSeverity.Error, MISSING_SEMICOLON);
+    }
+
+    private void add(String message, Range range, DiagnosticSeverity severity, String code) {
         if (errors.size() < MAX_ERRORS && linesWithError.add(range.getStart().getLine())) {
-            errors.add(new Diagnostic(range, message, severity, SOURCE));
+            errors.add(new Diagnostic(range, message, severity, SOURCE, code));
         }
     }
 }

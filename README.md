@@ -6,8 +6,9 @@ Language Server Protocol (LSP) implementation for [MVEL3](https://github.com/mve
 
 Completion works in compilation units (a package, imports, types) and in scripts (statements or one expression with nothing around them), also while the code does not parse yet.
 
+- Variables, parameters, pattern variables, fields and methods that can be named where the caret is, the nearest first and with their type
 - Keywords, where the grammar allows them, including MVEL's `modify` and `with` and the named operators `in`, `contains`, `matches`, `soundslike` and `strsim`
-- Types (imported classes) where a type or a value can start, after `new`, and in an inline cast `expression#ClassName#`
+- Types (imported classes, and those that the document declares) where a type or a value can start, after `new`, and in an inline cast `expression#ClassName#`
 - Methods, fields and properties after `.`, the null-safe `?.` and the non-null assertion `!.`; static members after a type name
 - Property access syntax sugar (e.g. `name` for `getName()`/`setName()`)
 - Members of what MVEL's own syntax gives:
@@ -18,14 +19,13 @@ Completion works in compilation units (a package, imports, types) and in scripts
   - inline casts `expression#ClassName#`
 - Properties of the target inside `with (target) { ... }`, `modify (target) { ... }` and `target{ ... }`
 - Properties that an OOPath can step to, after `root./` and `root./step/`
+- Syntax errors, as MVEL's own parser finds them, are shown while you type
 - Syntax highlighting of MVEL3, including the syntax above, numbers with a unit (`10km`) and hash tags (`100#EUR`)
 
 Not there yet:
 
-- Names of local variables, parameters and fields are not offered
 - A number with a unit (`10km`) and a hash tag (`100#EUR`) complete as a plain `Object`
 - Types come from the JDK and from the classes the server runs with, not from the class path of the project
-- Syntax errors are not reported
 
 ### Requirements
 

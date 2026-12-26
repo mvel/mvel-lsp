@@ -133,7 +133,7 @@ final class MemberItems {
         }
     }
 
-    private static String describe(ResolvedReferenceType owner, ResolvedFieldDeclaration field) {
+    static String describe(ResolvedReferenceType owner, ResolvedFieldDeclaration field) {
         try {
             return describe(owner.useThisTypeParametersOnTheGivenType(field.getType()));
         } catch (RuntimeException e) {
@@ -141,7 +141,7 @@ final class MemberItems {
         }
     }
 
-    private static String describe(ResolvedReferenceType owner, ResolvedMethodDeclaration method) {
+    static String describe(ResolvedReferenceType owner, ResolvedMethodDeclaration method) {
         try {
             List<String> parameters = new ArrayList<>();
             for (int i = 0; i < method.getNumberOfParams(); i++) {
@@ -155,12 +155,16 @@ final class MemberItems {
     }
 
     /** A type as a reader wants it: {@code List<Person>}, not {@code java.util.List<org.mvel3.domain.Person>}. */
-    private static String describe(ResolvedType type) {
+    static String describe(ResolvedType type) {
         try {
-            return type.describe().replaceAll("\\b(?:[a-z_][a-zA-Z0-9_]*\\.)+(?=[A-Z])", "");
+            return withoutPackages(type.describe());
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    static String withoutPackages(String type) {
+        return type.replaceAll("\\b(?:[a-z_][a-zA-Z0-9_]*\\.)+(?=[A-Z])", "");
     }
 
     /** Items in the order they were added; the first item with a label wins. */

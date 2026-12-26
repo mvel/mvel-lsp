@@ -64,6 +64,16 @@ class Mvel3LanguageCompletionTest {
     }
 
     @Test
+    void namesInScope_areOffered() {
+        assertThat(labelsAt(inWork("var total = price; <caret>"))).contains("total", "price", "names", "work");
+    }
+
+    @Test
+    void namesInAScript_areOffered() {
+        assertThat(labelsAt("var (who, age) = (\"Ann\", 41);\n<caret>")).contains("who", "age");
+    }
+
+    @Test
     void nullSafeNavigation_offersMembers() {
         assertThat(labelsAt(inWork("var scale = price?.<caret>"))).contains("scale", "setScale", "precision");
     }

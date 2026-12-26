@@ -306,6 +306,25 @@ final class CaretContext {
         return names;
     }
 
+    /** The names of the types that the document declares. */
+    List<String> declaredTypeNames() {
+        List<String> names = new ArrayList<>();
+        List<Token> tokens = defaultChannelTokens();
+        for (int i = 0; i + 1 < tokens.size(); i++) {
+            boolean declaration = switch (tokens.get(i).getType()) {
+                case Mvel3Lexer.CLASS, Mvel3Lexer.INTERFACE, Mvel3Lexer.ENUM -> true;
+                // 'record' can be a name as well: record Dose(
+                case Mvel3Lexer.RECORD -> i + 2 < tokens.size()
+                        && (tokens.get(i + 2).getType() == Mvel3Lexer.LPAREN || tokens.get(i + 2).getType() == Mvel3Lexer.LT);
+                default -> false;
+            };
+            if (declaration && tokens.get(i + 1).getType() == Mvel3Lexer.IDENTIFIER) {
+                names.add(tokens.get(i + 1).getText());
+            }
+        }
+        return names;
+    }
+
     private List<Token> defaultChannelTokens() {
         List<Token> tokens = new ArrayList<>();
         for (Token token : stream.getTokens()) {

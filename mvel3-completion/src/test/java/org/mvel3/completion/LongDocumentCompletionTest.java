@@ -35,6 +35,10 @@ class LongDocumentCompletionTest {
         return statements.toString();
     }
 
+    private static List<String> withoutVariablesOfTheStatements(List<String> labels) {
+        return labels.stream().filter(label -> !label.matches("city\\d+")).toList();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "<caret>",
@@ -49,7 +53,7 @@ class LongDocumentCompletionTest {
     })
     void sameWordsAfterManyStatements_asAfterNone(String statement) {
         List<String> alone = labelsAt(inClinic(statement));
-        List<String> afterMany = labelsAt(inClinic(statements(40) + statement));
+        List<String> afterMany = withoutVariablesOfTheStatements(labelsAt(inClinic(statements(40) + statement)));
         assertThat(afterMany).containsExactlyInAnyOrderElementsOf(alone);
     }
 
@@ -58,7 +62,7 @@ class LongDocumentCompletionTest {
     void sameWordsInAScript_afterManyStatements_asAfterNone(String statement) {
         String declaration = "var patient = new org.mvel3.domain.Person(\"Ann\", 41);\nvar waiting = [patient];\n";
         List<String> alone = labelsAt(declaration + statement);
-        List<String> afterMany = labelsAt(declaration + statements(40) + statement);
+        List<String> afterMany = withoutVariablesOfTheStatements(labelsAt(declaration + statements(40) + statement));
         assertThat(afterMany).containsExactlyInAnyOrderElementsOf(alone);
     }
 
@@ -92,7 +96,7 @@ class LongDocumentCompletionTest {
     void brokenCodeBeforeTheCaret_isWalkedAsItIs() {
         // nothing is left out when what would be left out does not parse
         String statements = "var broken = = ;\n" + statements(5);
-        assertThat(labelsAt(inClinic(statements + "<caret>")))
+        assertThat(withoutVariablesOfTheStatements(labelsAt(inClinic(statements + "<caret>"))))
                 .containsExactlyInAnyOrderElementsOf(labelsAt(inClinic("var broken = = ;\n<caret>")));
     }
 
