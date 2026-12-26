@@ -4,11 +4,28 @@ Language Server Protocol (LSP) implementation for [MVEL3](https://github.com/mve
 
 ### Features
 
-- Keyword completion
-- Type completion (imported classes)
-- Method and field completion after `.` access
+Completion works in compilation units (a package, imports, types) and in scripts (statements or one expression with nothing around them), also while the code does not parse yet.
+
+- Keywords, where the grammar allows them, including MVEL's `modify` and `with` and the named operators `in`, `contains`, `matches`, `soundslike` and `strsim`
+- Types (imported classes) where a type or a value can start, after `new`, and in an inline cast `expression#ClassName#`
+- Methods, fields and properties after `.`, the null-safe `?.` and the non-null assertion `!.`; static members after a type name
 - Property access syntax sugar (e.g. `name` for `getName()`/`setName()`)
-- Inline cast support (`expression#ClassName#`)
+- Members of what MVEL's own syntax gives:
+  - list literals `[1, 2]`, map literals `["a": 1]`, and `var[]` arrays
+  - tuples `("ann", 41)`, also taken apart with `var (name, age) = ...`
+  - ranges `1..10`, `1..<10` and progressions `0..100 step 5`; slices `names[1..3]` and positions from the end `names[^1]`
+  - the elvis operator `a ?: b`, the uncertainty operator `120 ± 5`, `BigDecimal` and `BigInteger` literals `19.99B` and `12I`
+  - inline casts `expression#ClassName#`
+- Properties of the target inside `with (target) { ... }`, `modify (target) { ... }` and `target{ ... }`
+- Properties that an OOPath can step to, after `root./` and `root./step/`
+- Syntax highlighting of MVEL3, including the syntax above, numbers with a unit (`10km`) and hash tags (`100#EUR`)
+
+Not there yet:
+
+- Names of local variables, parameters and fields are not offered
+- A number with a unit (`10km`) and a hash tag (`100#EUR`) complete as a plain `Object`
+- Types come from the JDK and from the classes the server runs with, not from the class path of the project
+- Syntax errors are not reported
 
 ### Requirements
 

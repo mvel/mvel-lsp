@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+Brought up to the MVEL3 language as it is on the main branch of [mvel/mvel](https://github.com/mvel/mvel).
+
+### Features
+- Completion in scripts: documents that are statements or one expression, without a class around them
+- Completion in code that does not parse yet (#10)
+- Members after the null-safe `?.` and the non-null assertion `!.`, and static members after a type name
+- Members of list and map literals, `var[]` arrays, tuples, ranges, progressions, slices, the elvis and uncertainty operators, and `BigDecimal`/`BigInteger` literals
+- Properties of the target inside `with`, `modify` and `target{ ... }` blocks
+- Properties that an OOPath can step to
+- Keywords are offered where the grammar allows them, including `modify`, `with` and the named operators `in`, `contains`, `matches`, `soundslike` and `strsim`
+- Types are offered after `new` and where a value can start; nothing is offered inside comments and strings
+- The editor asks for completion by itself after `.` and `#`
+- Syntax highlighting of the whole language: keywords, MVEL's operators (`?.`, `!.`, `?:`, `**`, `±`, `..`, `..<`, `./`), inline casts, hash tags, `BigDecimal`, `BigInteger` and unit literals, text blocks, annotations
+
+### Fixes
+- The completion engine compiles against the current MVEL3 lexer again
+- Completion no longer opens two pop-up messages per request; the same text goes to the output channel of the language server
+- Brackets, comments and auto-closing pairs work in `.mvel` files: the extension named a language configuration file that did not exist
+- Finding the keywords in a long document takes a fraction of a second instead of seconds
+
 ## 3.0.0-alpha1
 
 Initial alpha release of the MVEL3 Language Server and VS Code extension.

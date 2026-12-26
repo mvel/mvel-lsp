@@ -6,7 +6,7 @@
 4. issue `code .` to start VSCode in that directory
 5. inside VSCode, select `Run and Debug` (Ctrl+Shift+D) and then start `Run Extension`
 6. a new `Extension Development Host` window will appear, with `mvel` extension enabled
-7. to "debug" server-side event, add `server.getClient().showMessage(new MessageParams(MessageType.Info, {text}));` in server-side code
+7. to "debug" server-side event, add `server.getClient().logMessage(new MessageParams(MessageType.Log, {text}));` in server-side code; the text appears in the `MVel3 Language Server` channel of the Output view. `showMessage` opens a pop-up instead, which is too much for anything that happens at every request
 
 ## Connected remote server - debug
 1. package server side code with `mvn clean package`
@@ -35,6 +35,21 @@ For client-side tests, goto `client` directory and run:
 npm install
 npm test
 ```
+`npm test` starts VS Code with the extension (it downloads VS Code the first time) and needs the server jar, which `mvn package` copies to `client/lib`.
+
+The tests of the syntax highlighting do not need VS Code or the server:
+```bash
+npm run test:grammar
+```
+They run the grammar `client/syntaxes/mvel3.tmLanguage.json` with the tokenizer that VS Code uses. Add a test there before changing the grammar.
+
+## How completion works
+`Mvel3CompletionHelper` looks at the tokens before the caret (`CaretContext`) and decides what is asked for:
+
+- after `.`, `?.`, `!.`, and in an OOPath or a `with`/`modify` block, a type is needed. A marker name is put into the document at the caret, the document is parsed by MVEL's own parser and converted to its AST, and the type before the marker is resolved with the symbol solver (`SemanticAnalyzer`, `CompletionTypeExtractor`). If the document does not parse with the marker, it is tried again with the statement ended at the caret, and then with everything after the caret cut off and the open brackets closed.
+- anywhere else, antlr4-c3 walks the grammar along the tokens to find the words that can follow (`GrammarCandidates`).
+
+The words and operators of the language are read from the lexer's vocabulary (`Tokens`), so a new keyword in MVEL's grammar is offered without a change here. A new kind of expression needs its type in `CompletionTypeExtractor` if MVEL's `MvelTypeExtractor` does not give one, and a test in `mvel3-completion/src/test/java/org/mvel3/completion`, one test class per area of the language.
 
 ## Debug logging
 ### Enable antlr4-c3 debug logging
