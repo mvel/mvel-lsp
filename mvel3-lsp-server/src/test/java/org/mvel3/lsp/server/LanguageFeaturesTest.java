@@ -84,8 +84,18 @@ class LanguageFeaturesTest {
     }
 
     @Test
+    void completion_importsATypeOfTheProject() {
+        change("class C { Dos }");
+        assertThat(service.completion(new CompletionParams(document, new Position(0, 13))).join().getRight().getItems())
+                .filteredOn(item -> "org.pharmacy.Dose".equals(item.getDetail())).singleElement()
+                .satisfies(item -> assertThat(item.getAdditionalTextEdits().get(0).getNewText()).startsWith("import org.pharmacy.Dose;"));
+        change("class C { D }");
+        assertThat(service.completion(new CompletionParams(document, new Position(0, 11))).join().getRight().isIncomplete()).isTrue();
+    }
+
+    @Test
     void completionItem_getsItsJavadocWhenItIsSelected() {
-        CompletionItem drug = service.completion(new CompletionParams(document, new Position(1, 5))).join().getLeft().stream()
+        CompletionItem drug = service.completion(new CompletionParams(document, new Position(1, 5))).join().getRight().getItems().stream()
                 .filter(item -> item.getLabel().equals("drug")).findFirst().orElseThrow();
         assertThat(drug.getDocumentation()).isNull();
         assertThat(service.resolveCompletionItem(drug).join().getDocumentation().getRight().getValue()).isEqualTo("What it is.");

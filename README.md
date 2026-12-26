@@ -19,6 +19,7 @@ Completion works in compilation units (a package, imports, types) and in scripts
   - inline casts `expression#ClassName#`
 - Properties of the target inside `with (target) { ... }`, `modify (target) { ... }` and `target{ ... }`
 - Properties that an OOPath can step to, after `root./` and `root./step/`
+- Types that are not imported yet: accepting `LocalDate` adds the import, or writes `java.time.LocalDate` in a script, which has no imports; `LoDa` finds it too. In an `import`, the packages, the types and the static members
 - What a name is, with its type and its Javadoc, when the mouse is over it; the parameters of a call while its arguments are typed; the Javadoc of what completion offers. It comes from the sources of the project, from the `-sources.jar` of a library if it is downloaded, and from the `src.zip` of the JDK
 - Syntax errors, as MVEL's own parser finds them, are shown while you type
 - Syntax highlighting of MVEL3, including the syntax above, numbers with a unit (`10km`) and hash tags (`100#EUR`)

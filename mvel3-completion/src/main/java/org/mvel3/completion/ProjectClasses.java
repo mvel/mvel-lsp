@@ -27,6 +27,7 @@ public final class ProjectClasses {
     private final List<Path> classPath;
     private TypeSolver typeSolver;
     private Sources sources;
+    private TypeIndex typeIndex;
 
     /**
      * @param sourceRoots folders with Java sources, in the folders of their packages
@@ -56,6 +57,14 @@ public final class ProjectClasses {
     synchronized Sources sources() {
         typeSolver();
         return sources;
+    }
+
+    /** The names of the types that can be imported. */
+    synchronized TypeIndex typeIndex() {
+        if (typeIndex == null) {
+            typeIndex = new TypeIndex(sourceRoots, classPath);
+        }
+        return typeIndex;
     }
 
     private TypeSolver createTypeSolver() {

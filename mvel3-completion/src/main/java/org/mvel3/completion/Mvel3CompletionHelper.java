@@ -10,6 +10,7 @@ import com.github.javaparser.resolution.TypeSolver;
 import com.vmware.antlr4c3.CodeCompletionCore;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionItemKind;
+import org.eclipse.lsp4j.CompletionList;
 import org.eclipse.lsp4j.MarkupContent;
 import org.eclipse.lsp4j.MarkupKind;
 import org.eclipse.lsp4j.Position;
@@ -38,8 +39,9 @@ import org.slf4j.LoggerFactory;
  *       there without a qualifier;</li>
  *   <li>anywhere else: the words that the grammar allows there (keywords, {@code true},
  *       {@code false}, {@code null}, named operators such as {@code in} and {@code contains}),
- *       the imported types where a type or a value can start, and inside {@code with},
+ *       the types, imported or not, where a type or a value can start, and inside {@code with},
  *       {@code modify} and {@code target{...}} the properties of the target.</li>
+ *   <li>in an import: the packages, the types and, if it is static, the members.</li>
  * </ul>
  * Nothing is offered inside a comment or a string. The editor filters the items by what the
  * user has typed of a name, so the items do not depend on it.
@@ -126,12 +128,20 @@ public class Mvel3CompletionHelper {
      * @return the items, never null; empty when nothing can be said about the position
      */
     public List<CompletionItem> getCompletionItems(String text, Position caretPosition) {
+        return getCompletion(text, caretPosition).getItems();
+    }
+
+    /**
+     * The same items, with the information whether these are all. If not, there are more types that
+     * could be imported than a list can show, and the editor has to ask again when more is typed.
+     */
+    public CompletionList getCompletion(String text, Position caretPosition) {
         try {
             return SemanticAnalyzer.exclusively(() -> complete(text, new Positions(text).offsetOf(caretPosition)));
         } catch (RuntimeException | StackOverflowError e) {
             // completion runs on code that is being typed: a failure must not reach the editor
             logger.warn("Completion failed", e);
-            return new ArrayList<>();
+            return new CompletionList(new ArrayList<>());
         }
     }
 
@@ -162,18 +172,23 @@ public class Mvel3CompletionHelper {
         }
     }
 
-    private List<CompletionItem> complete(String text, int caretOffset) {
+    private CompletionList complete(String text, int caretOffset) {
         CaretContext caret = new CaretContext(text, caretOffset);
         caret.importedTypeNames().forEach(this::addImportedClass);
 
         if (caret.isInsideCommentOrString()) {
-            return new ArrayList<>();
+            return new CompletionList(new ArrayList<>());
         }
-        return switch (caret.trigger()) {
+        ImportableTypes importable = new ImportableTypes(project, text, caret);
+        if (caret.importPath() != null) {
+            return new CompletionList(importable.inImport(caret.importPath()));
+        }
+        List<CompletionItem> items = switch (caret.trigger()) {
             case MEMBER -> membersOfScope(text, caret);
             case OOPATH_STEP -> ooPathSteps(text, caret);
-            case NONE -> words(text, caret);
+            case NONE -> words(text, caret, importable);
         };
+        return new CompletionList(!importable.isComplete(), items);
     }
 
     // ---- members: value. value?. value!. TypeName. --------------------------------------------------
@@ -207,7 +222,7 @@ public class Mvel3CompletionHelper {
 
     // ---- words: keywords, literals, operators, types, properties of a with/modify target ----------------
 
-    private List<CompletionItem> words(String text, CaretContext caret) {
+    private List<CompletionItem> words(String text, CaretContext caret, ImportableTypes importable) {
         Map<String, CompletionItem> items = new LinkedHashMap<>();
 
         TargetBlock block = caret.targetBlock();
@@ -229,10 +244,15 @@ public class Mvel3CompletionHelper {
             analyzer().namesAtMarker(versions).forEach(item -> items.putIfAbsent(item.getLabel(), item));
         }
         List<String> documentTypes = caret.declaredTypeNames();
+        boolean types = false;
         for (CodeCompletionCore.CandidatesCollection candidates : allCandidates) {
-            addWords(items, candidates, documentTypes);
+            types |= addWords(items, candidates, documentTypes);
         }
-        return new ArrayList<>(items.values());
+        List<CompletionItem> result = new ArrayList<>(items.values());
+        if (types) {
+            result.addAll(importable.matching(importedClasses.keySet()));
+        }
+        return result;
     }
 
     /** What the grammar allows at the caret, also when a statement before it is broken. */
@@ -263,8 +283,10 @@ public class Mvel3CompletionHelper {
                 || (!callers.isEmpty() && callers.get(callers.size() - 1) == Mvel3Parser.RULE_modifyStatement);
     }
 
-    private void addWords(Map<String, CompletionItem> items, CodeCompletionCore.CandidatesCollection candidates,
-                          List<String> documentTypes) {
+    /** @return whether a type can stand here */
+    private boolean addWords(Map<String, CompletionItem> items, CodeCompletionCore.CandidatesCollection candidates,
+                             List<String> documentTypes) {
+        boolean types = false;
         for (Integer tokenType : candidates.tokens.keySet()) {
             for (String word : Tokens.wordsOf(tokenType)) {
                 CompletionItemKind kind = tokenType == Mvel3Lexer.INSTANCEOF ? CompletionItemKind.Operator : CompletionItemKind.Keyword;
@@ -282,12 +304,14 @@ public class Mvel3CompletionHelper {
                     boolean constructorReference = caller == Mvel3Parser.RULE_classType
                             && callerOfCaller == Mvel3Parser.RULE_expression;
                     if (!constructorReference) {
+                        types = true;
                         addTypes(items, documentTypes);
                     }
                 }
                 case Mvel3Parser.RULE_identifier -> {
                     // a value can start with a type: Math.max(...), new Person()
                     if (caller == Mvel3Parser.RULE_primary || caller == Mvel3Parser.RULE_createdName) {
+                        types = true;
                         addTypes(items, documentTypes);
                     }
                 }
@@ -303,6 +327,7 @@ public class Mvel3CompletionHelper {
                 }
             }
         }
+        return types;
     }
 
     private void addTypes(Map<String, CompletionItem> items, List<String> documentTypes) {
