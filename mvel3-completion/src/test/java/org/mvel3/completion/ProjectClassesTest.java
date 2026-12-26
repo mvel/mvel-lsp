@@ -2,15 +2,20 @@ package org.mvel3.completion;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import javax.tools.ToolProvider;
 
+import org.eclipse.lsp4j.Position;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -100,6 +105,36 @@ class ProjectClassesTest {
             out.closeEntry();
         }
         assertDoseIsKnown(new ProjectClasses(List.of(), List.of(jar)));
+    }
+
+    /** On Windows a jar that is open cannot be deleted, so the project could not be built. Only Linux tells what is open. */
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void noJarStaysOpen() throws IOException {
+        Path jar = folder.resolve("pharmacy.jar");
+        try (OutputStream file = Files.newOutputStream(jar); JarOutputStream out = new JarOutputStream(file)) {
+            out.putNextEntry(new JarEntry("org/pharmacy/Dose.class"));
+            Files.copy(compiled().resolve("org/pharmacy/Dose.class"), out);
+            out.closeEntry();
+        }
+        ProjectClasses project = new ProjectClasses(List.of(), List.of(jar));
+        String text = "import org.pharmacy.Dose;\nclass A { Dose dose; int i = dose; }";
+
+        assertDoseIsKnown(project);
+        Mvel3Document document = new Mvel3Document(text, project);
+        assertThat(document.hover(new Position(1, 12))).isPresent();
+        document.definition(new Position(1, 12), "file:///a.mvel");
+        assertThat(TypeErrors.of(text, project)).hasSize(1);
+
+        List<String> open = new ArrayList<>();
+        try (DirectoryStream<Path> descriptors = Files.newDirectoryStream(Path.of("/proc/self/fd"))) {
+            for (Path descriptor : descriptors) {
+                if (Files.isSymbolicLink(descriptor)) {
+                    open.add(Files.readSymbolicLink(descriptor).toString());
+                }
+            }
+        }
+        assertThat(open).isNotEmpty().doesNotContain(jar.toRealPath().toString());
     }
 
     @Test

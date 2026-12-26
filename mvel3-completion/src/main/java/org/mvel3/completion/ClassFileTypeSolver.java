@@ -1,5 +1,6 @@
 package org.mvel3.completion;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -30,8 +31,9 @@ final class ClassFileTypeSolver implements TypeSolver {
     ClassFileTypeSolver(List<Path> classPath) {
         for (Path path : classPath) {
             try {
-                ofProject.put(path, classes.appendClassPath(path.toString()));
-            } catch (NotFoundException e) {
+                ofProject.put(path, Files.isDirectory(path) ? classes.appendClassPath(path.toString())
+                        : classes.appendClassPath(new JarClasses(path)));
+            } catch (NotFoundException | IOException e) {
                 throw new IllegalArgumentException("Not usable in a class path: " + path, e);
             }
         }

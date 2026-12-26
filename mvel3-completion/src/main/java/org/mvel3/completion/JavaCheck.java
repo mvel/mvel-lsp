@@ -46,6 +46,9 @@ final class JavaCheck {
         JavaFileObject file = new Source(source);
         try (StandardJavaFileManager files = compiler.getStandardFileManager(diagnostics, Locale.ENGLISH, StandardCharsets.UTF_8)) {
             files.setLocation(StandardLocation.CLASS_PATH, classPath(project));
+            // or else javac looks for plugins in the class path: it would run code of the project's
+            // libraries, and keep their jars open
+            files.setLocation(StandardLocation.ANNOTATION_PROCESSOR_PATH, List.of());
             List<File> sourceRoots = existing(project.sourceRoots());
             if (!sourceRoots.isEmpty()) {
                 files.setLocation(StandardLocation.SOURCE_PATH, sourceRoots);
