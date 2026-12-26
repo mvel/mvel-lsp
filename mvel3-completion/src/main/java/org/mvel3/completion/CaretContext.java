@@ -38,6 +38,10 @@ final class CaretContext {
     record TargetBlock(String targetExpression, int startOffset, boolean compact) {
     }
 
+    /** An import that is being typed: {@code import java.util.} has the qualifier {@code java.util}. */
+    record ImportPath(boolean isStatic, String qualifier) {
+    }
+
     private enum BraceKind {
         /** Statements: a method body, a control-flow block, a lambda body, a class body. */
         BLOCK,
@@ -276,6 +280,85 @@ final class CaretContext {
             default -> false;
         };
         return unit ? DocumentKind.UNIT : DocumentKind.SCRIPT;
+    }
+
+    /** The import whose next name is typed at the caret, or null. */
+    ImportPath importPath() {
+        int start = before.size() - 1;
+        while (start >= 0 && (Tokens.isName(before.get(start).getType()) || before.get(start).getType() == Mvel3Lexer.DOT)) {
+            start--;
+        }
+        boolean isStatic = start > 0 && before.get(start).getType() == Mvel3Lexer.STATIC;
+        int keyword = isStatic ? start - 1 : start;
+        if (keyword < 0 || before.get(keyword).getType() != Mvel3Lexer.IMPORT) {
+            return null;
+        }
+        StringBuilder path = new StringBuilder();
+        before.subList(start + 1, before.size()).forEach(token -> path.append(token.getText()));
+        if (path.isEmpty()) {
+            return new ImportPath(isStatic, "");
+        }
+        return path.charAt(path.length() - 1) == '.' ? new ImportPath(isStatic, path.substring(0, path.length() - 1)) : null;
+    }
+
+    /** The package that the document declares, or an empty text. */
+    String packageName() {
+        List<Token> tokens = defaultChannelTokens();
+        for (int i = 0; i < tokens.size(); i++) {
+            if (tokens.get(i).getType() == Mvel3Lexer.PACKAGE) {
+                return nameFrom(tokens, i + 1);
+            }
+        }
+        return "";
+    }
+
+    /** The packages in {@code import a.b.*;}. */
+    List<String> packagesImportedOnDemand() {
+        List<String> packages = new ArrayList<>();
+        List<Token> tokens = defaultChannelTokens();
+        for (int i = 0; i < tokens.size(); i++) {
+            if (tokens.get(i).getType() == Mvel3Lexer.IMPORT) {
+                String name = nameFrom(tokens, i + 1);
+                int end = i + 1;
+                while (end < tokens.size() && (Tokens.isName(tokens.get(end).getType()) || tokens.get(end).getType() == Mvel3Lexer.DOT)) {
+                    end++;
+                }
+                if (name.endsWith(".") && end < tokens.size() && tokens.get(end).getType() == Mvel3Lexer.MUL) {
+                    packages.add(name.substring(0, name.length() - 1));
+                }
+            }
+        }
+        return packages;
+    }
+
+    private static String nameFrom(List<Token> tokens, int start) {
+        StringBuilder name = new StringBuilder();
+        for (int i = start; i < tokens.size(); i++) {
+            Token token = tokens.get(i);
+            if (!Tokens.isName(token.getType()) && token.getType() != Mvel3Lexer.DOT) {
+                break;
+            }
+            name.append(token.getText());
+        }
+        return name.toString();
+    }
+
+    /** Where the last statement that starts with a keyword ends, behind its semicolon; or -1. */
+    int endOfLast(int keyword) {
+        int end = -1;
+        boolean inside = false;
+        for (Token token : defaultChannelTokens()) {
+            if (token.getType() == Mvel3Lexer.SEMI && inside) {
+                end = text.offsetByCodePoints(0, token.getStopIndex() + 1);
+                inside = false;
+            } else if (token.getType() == keyword) {
+                inside = true;
+            } else if (!Tokens.isName(token.getType()) && token.getType() != Mvel3Lexer.DOT
+                    && token.getType() != Mvel3Lexer.MUL && token.getType() != Mvel3Lexer.STATIC) {
+                inside = false;
+            }
+        }
+        return end;
     }
 
     /** The fully qualified names that the document imports; static and on-demand imports are left out. */

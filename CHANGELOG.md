@@ -7,6 +7,7 @@ Brought up to the MVEL3 language as it is on the main branch of [mvel/mvel](http
 ### Features
 - Syntax errors are shown while you type, at the place where something is missing and in words; also a line without its `;` that MVEL would read together with the next one
 - Local variables, parameters, pattern variables, fields and methods are offered where they can be used, with their type
+- Completion offers types that are not imported and adds the import, and completes the names in an import
 - Hover, signature help and Javadoc, read from the sources of the project, of its libraries and of the JDK
 - The types of the project: its sources, its classes and, by asking Maven or Gradle, its libraries. The settings `mvel3.project.*` add to that or turn it off
 - Completion in scripts: documents that are statements or one expression, without a class around them

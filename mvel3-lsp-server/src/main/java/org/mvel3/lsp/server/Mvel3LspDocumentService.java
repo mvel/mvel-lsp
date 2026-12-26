@@ -80,7 +80,7 @@ public class Mvel3LspDocumentService implements TextDocumentService {
 
     @Override
     public CompletableFuture<Either<List<CompletionItem>, CompletionList>> completion(CompletionParams completionParams) {
-        return CompletableFuture.supplyAsync(() -> Either.forLeft(attempt(() -> getCompletionItems(completionParams))));
+        return CompletableFuture.supplyAsync(() -> Either.forRight(attempt(() -> getCompletion(completionParams))));
     }
 
     @Override
@@ -135,6 +135,10 @@ public class Mvel3LspDocumentService implements TextDocumentService {
     }
 
     public List<CompletionItem> getCompletionItems(CompletionParams completionParams) {
+        return getCompletion(completionParams).getItems();
+    }
+
+    private CompletionList getCompletion(CompletionParams completionParams) {
         String uri = completionParams.getTextDocument().getUri();
         String text = sourcesMap.get(uri);
         Position caretPosition = completionParams.getPosition();
@@ -143,7 +147,8 @@ public class Mvel3LspDocumentService implements TextDocumentService {
         logger.debug("Document text length: {}", text != null ? text.length() : 0);
 
         Mvel3CompletionHelper helper = new Mvel3CompletionHelper(server.getProjects().now(uri));
-        List<CompletionItem> completionItems = helper.getCompletionItems(text, caretPosition);
+        CompletionList completion = helper.getCompletion(text, caretPosition);
+        List<CompletionItem> completionItems = completion.getItems();
         for (CompletionItem item : completionItems) {
             if (item.getData() instanceof JsonObject data) {
                 data.addProperty(DOCUMENT, uri);
@@ -160,7 +165,7 @@ public class Mvel3LspDocumentService implements TextDocumentService {
             logger.debug("Completion items: {}", completionItemStrings(completionItems));
         }
 
-        return completionItems;
+        return completion;
     }
 
     @Override
