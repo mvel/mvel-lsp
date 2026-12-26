@@ -72,7 +72,17 @@ export function activate(context: vscode.ExtensionContext) {
         // Options to control the language client
         let clientOptions: LanguageClientOptions = {
             // Register the server for mvel3 documents
-            documentSelector: [{scheme: 'file', language: 'mvel3'}]
+            documentSelector: [{scheme: 'file', language: 'mvel3'}],
+            // The settings at the start; later changes are sent because of configurationSection
+            initializationOptions: {mvel3: vscode.workspace.getConfiguration('mvel3')},
+            synchronize: {
+                configurationSection: 'mvel3',
+                // where the types come from that a document can use
+                fileEvents: [
+                    vscode.workspace.createFileSystemWatcher('**/{pom.xml,*.gradle,*.gradle.kts}'),
+                    vscode.workspace.createFileSystemWatcher('**/*.{java,class,jar}')
+                ]
+            }
         };
         // Create the language client and start the client.
         let languageClient: LanguageClient = new LanguageClient('Mvel3', 'MVel3 Language Server', serverOptions, clientOptions);

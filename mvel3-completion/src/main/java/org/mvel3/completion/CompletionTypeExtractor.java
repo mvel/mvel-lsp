@@ -14,6 +14,8 @@ import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.TypePatternExpr;
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.UnsolvedSymbolException;
+import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
+import com.github.javaparser.resolution.model.SymbolReference;
 import com.github.javaparser.resolution.model.typesystem.ReferenceTypeImpl;
 import com.github.javaparser.resolution.types.ResolvedPrimitiveType;
 import com.github.javaparser.resolution.types.ResolvedType;
@@ -193,7 +195,21 @@ final class CompletionTypeExtractor extends MvelTypeExtractor {
     @Override
     public ResolvedType visit(FieldAccessExpr node, Boolean solveLambdas) {
         Optional<ResolvedType> property = propertyType(node.getScope(), node.getNameAsString(), solveLambdas);
-        return property.isPresent() ? property.get() : super.visit(node, solveLambdas);
+        if (property.isPresent()) {
+            return property.get();
+        }
+        try {
+            return super.visit(node, solveLambdas);
+        } catch (UnsolvedSymbolException e) {
+            // java.time.LocalDate in java.time.LocalDate.now()
+            String name = SemanticAnalyzer.qualifiedName(node);
+            SymbolReference<ResolvedReferenceTypeDeclaration> type =
+                    name == null ? SymbolReference.unsolved() : typeSolver.tryToSolveType(name);
+            if (type.isSolved()) {
+                return new ReferenceTypeImpl(type.getCorrespondingDeclaration());
+            }
+            throw e;
+        }
     }
 
     /**
