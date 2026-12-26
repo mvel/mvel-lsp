@@ -26,6 +26,7 @@ public final class ProjectClasses {
     private final List<Path> sourceRoots;
     private final List<Path> classPath;
     private TypeSolver typeSolver;
+    private Sources sources;
 
     /**
      * @param sourceRoots folders with Java sources, in the folders of their packages
@@ -51,6 +52,12 @@ public final class ProjectClasses {
         return typeSolver;
     }
 
+    /** Where the declarations of the types are written, as far as that is known. */
+    synchronized Sources sources() {
+        typeSolver();
+        return sources;
+    }
+
     private TypeSolver createTypeSolver() {
         CombinedTypeSolver combined = new CombinedTypeSolver();
         ParserConfiguration configuration = new ParserConfiguration()
@@ -61,9 +68,11 @@ public final class ProjectClasses {
             }
         }
         List<Path> existing = classPath.stream().filter(Files::exists).toList();
-        if (!existing.isEmpty()) {
-            combined.add(new ClassFileTypeSolver(existing));
+        ClassFileTypeSolver classFiles = existing.isEmpty() ? null : new ClassFileTypeSolver(existing);
+        if (classFiles != null) {
+            combined.add(classFiles);
         }
+        sources = new Sources(sourceRoots, classFiles);
         combined.add(new ClassLoaderTypeSolver(ProjectClasses.class.getClassLoader()));
         return combined;
     }

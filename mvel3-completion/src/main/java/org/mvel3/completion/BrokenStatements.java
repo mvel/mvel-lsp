@@ -1,5 +1,6 @@
 package org.mvel3.completion;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +31,19 @@ final class BrokenStatements {
      * @param needed a word in the text; the statement that it is in is not taken out
      */
     static Optional<String> removedFrom(String text, String needed) {
+        return removedFrom(text, needed, new ArrayList<>());
+    }
+
+    /**
+     * The same for a text in which every statement may be taken out.
+     *
+     * @param insertions receives the places in the result where a {@code ;} was put in, in their order
+     */
+    static Optional<String> removedFrom(String text, List<Integer> insertions) {
+        return removedFrom(text, null, insertions);
+    }
+
+    private static Optional<String> removedFrom(String text, String needed, List<Integer> insertions) {
         String current = text;
         for (int round = 0; round < MAX_ROUNDS; round++) {
             Diagnostic error = SyntaxErrors.of(current).stream()
@@ -37,7 +51,7 @@ final class BrokenStatements {
             if (error == null) {
                 return Optional.of(current);
             }
-            String repaired = repaired(current, error, needed);
+            String repaired = repaired(current, error, needed, insertions);
             if (repaired == null || repaired.equals(current)) {
                 return Optional.empty();
             }
@@ -46,11 +60,14 @@ final class BrokenStatements {
         return Optional.empty();
     }
 
-    private static String repaired(String text, Diagnostic error, String needed) {
+    private static String repaired(String text, Diagnostic error, String needed, List<Integer> insertions) {
         Positions positions = new Positions(text);
         int errorStart = positions.offsetOf(error.getRange().getStart());
         int errorEnd = positions.offsetOf(error.getRange().getEnd());
         if (SyntaxErrors.isMissingSemicolon(error)) {
+            insertions.replaceAll(place -> place >= errorEnd ? place + 1 : place);
+            insertions.add(errorEnd);
+            insertions.sort(null);
             return text.substring(0, errorEnd) + ";" + text.substring(errorEnd);
         }
 
@@ -75,8 +92,20 @@ final class BrokenStatements {
             end = errorEnd;
         }
         String broken = text.substring(start, end);
+        if (needed == null) {
+            // a name alone, 'patient', is no statement, but with a ';' it is one that can be asked about
+            int statementEnd = start + broken.stripTrailing().length();
+            String ended = text.substring(0, statementEnd) + ";" + text.substring(statementEnd);
+            Diagnostic next = SyntaxErrors.of(ended).stream().filter(SyntaxErrors::isError).findFirst().orElse(null);
+            if (next == null || new Positions(ended).offsetOf(next.getRange().getStart()) > statementEnd + 1) {
+                insertions.replaceAll(place -> place >= statementEnd ? place + 1 : place);
+                insertions.add(statementEnd);
+                insertions.sort(null);
+                return ended;
+            }
+        }
         // blanks in its place, so that every other place stays where it is
-        return broken.contains(needed) ? null
+        return needed != null && broken.contains(needed) ? null
                 : text.substring(0, start) + broken.replaceAll("[^\\n]", " ") + text.substring(end);
     }
 

@@ -44,22 +44,22 @@ final class MemberItems {
         ResolvedType value = ResolvedTypes.valueType(type, typeSolver);
         Items items = new Items();
         if (value.isArray()) {
-            items.add("length", CompletionItemKind.Property, "int");
+            items.add("length", CompletionItemKind.Property, "int", null);
             boolean primitives = value.asArrayType().getComponentType().isPrimitive();
             for (String method : primitives ? PRIMITIVE_ARRAY_METHODS : OBJECT_ARRAY_METHODS) {
-                items.add(method, CompletionItemKind.Method, null);
+                items.add(method, CompletionItemKind.Method, null, null);
             }
         } else if (value.isReferenceType()) {
             ResolvedReferenceType reference = value.asReferenceType();
             addProperties(items, reference);
             for (ResolvedFieldDeclaration field : ResolvedTypes.accessibleFields(reference)) {
                 if (!field.isStatic()) {
-                    items.add(field.getName(), CompletionItemKind.Field, describe(reference, field));
+                    items.add(field.getName(), CompletionItemKind.Field, describe(reference, field), Member.of(field));
                 }
             }
             for (ResolvedMethodDeclaration method : ResolvedTypes.accessibleMethods(reference, typeSolver)) {
                 if (!method.isStatic()) {
-                    items.add(method.getName(), CompletionItemKind.Method, describe(reference, method));
+                    items.add(method.getName(), CompletionItemKind.Method, describe(reference, method), Member.of(method));
                 }
             }
         }
@@ -72,12 +72,12 @@ final class MemberItems {
         Items items = new Items();
         for (ResolvedFieldDeclaration field : ResolvedTypes.accessibleFields(reference)) {
             if (field.isStatic()) {
-                items.add(field.getName(), CompletionItemKind.Field, describe(reference, field));
+                items.add(field.getName(), CompletionItemKind.Field, describe(reference, field), Member.of(field));
             }
         }
         for (ResolvedMethodDeclaration method : ResolvedTypes.accessibleMethods(reference, typeSolver)) {
             if (method.isStatic()) {
-                items.add(method.getName(), CompletionItemKind.Method, describe(reference, method));
+                items.add(method.getName(), CompletionItemKind.Method, describe(reference, method), Member.of(method));
             }
         }
         return items.list();
@@ -95,7 +95,7 @@ final class MemberItems {
             addProperties(items, reference);
             for (ResolvedFieldDeclaration field : ResolvedTypes.accessibleFields(reference)) {
                 if (!field.isStatic()) {
-                    items.add(field.getName(), CompletionItemKind.Property, describe(reference, field));
+                    items.add(field.getName(), CompletionItemKind.Property, describe(reference, field), Member.of(field));
                 }
             }
         }
@@ -128,7 +128,7 @@ final class MemberItems {
             if (property != null) {
                 String type = ResolvedTypes.propertyType(reference, property, typeSolver)
                         .map(MemberItems::describe).orElse(null);
-                items.add(property, CompletionItemKind.Property, type);
+                items.add(property, CompletionItemKind.Property, type, Member.of(method));
             }
         }
     }
@@ -172,12 +172,15 @@ final class MemberItems {
 
         private final Map<String, CompletionItem> byLabel = new LinkedHashMap<>();
 
-        void add(String label, CompletionItemKind kind, String detail) {
+        void add(String label, CompletionItemKind kind, String detail, Member member) {
             if (label.contains("$") || byLabel.containsKey(label)) {
                 return; // a synthetic member, or an overload of a method that is already there
             }
             CompletionItem item = Mvel3CompletionHelper.createCompletionItem(label, kind);
             item.setDetail(detail);
+            if (member != null) {
+                member.describe(item);
+            }
             byLabel.put(label, item);
         }
 

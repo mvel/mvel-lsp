@@ -1,8 +1,10 @@
 package org.mvel3.completion;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
@@ -22,13 +24,13 @@ import javassist.NotFoundException;
 final class ClassFileTypeSolver implements TypeSolver {
 
     private final ClassPool classes = new ClassPool();
-    private final List<ClassPath> ofProject = new ArrayList<>();
+    private final Map<Path, ClassPath> ofProject = new LinkedHashMap<>();
     private TypeSolver parent;
 
     ClassFileTypeSolver(List<Path> classPath) {
         for (Path path : classPath) {
             try {
-                ofProject.add(classes.appendClassPath(path.toString()));
+                ofProject.put(path, classes.appendClassPath(path.toString()));
             } catch (NotFoundException e) {
                 throw new IllegalArgumentException("Not usable in a class path: " + path, e);
             }
@@ -70,6 +72,12 @@ final class ClassFileTypeSolver implements TypeSolver {
 
     /** The classes of the JDK are left to the solver that knows them as they are loaded here. */
     private boolean isInClassPath(String binaryName) {
-        return ofProject.stream().anyMatch(path -> path.find(binaryName) != null);
+        return ofProject.values().stream().anyMatch(path -> path.find(binaryName) != null);
+    }
+
+    /** The jar that has a top-level type, or null if it is in none of the class path. */
+    Path jarOf(String name) {
+        return ofProject.entrySet().stream().filter(entry -> entry.getValue().find(name) != null)
+                .map(Map.Entry::getKey).filter(Files::isRegularFile).findFirst().orElse(null);
     }
 }

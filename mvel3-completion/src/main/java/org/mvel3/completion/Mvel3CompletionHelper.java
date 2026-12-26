@@ -10,7 +10,10 @@ import com.github.javaparser.resolution.TypeSolver;
 import com.vmware.antlr4c3.CodeCompletionCore;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionItemKind;
+import org.eclipse.lsp4j.MarkupContent;
+import org.eclipse.lsp4j.MarkupKind;
 import org.eclipse.lsp4j.Position;
+import org.eclipse.lsp4j.SignatureHelp;
 import org.mvel3.completion.CaretContext.DocumentKind;
 import org.mvel3.completion.CaretContext.TargetBlock;
 import org.mvel3.completion.SemanticAnalyzer.Scope;
@@ -50,7 +53,7 @@ public class Mvel3CompletionHelper {
             Mvel3Lexer.IN, Mvel3Lexer.CONTAINS, Mvel3Lexer.MATCHES, Mvel3Lexer.SOUNDSLIKE, Mvel3Lexer.STRSIM);
 
     /** A script is analysed as the body of a method. */
-    private static final String SCRIPT_HEAD = "class __Script { void __run() {\n";
+    static final String SCRIPT_HEAD = "class __Script { void __run() {\n";
     private static final String SCRIPT_TAIL = "\n}}";
 
     private static final String COMPILATION_UNIT_TEMPLATE =
@@ -129,6 +132,33 @@ public class Mvel3CompletionHelper {
             // completion runs on code that is being typed: a failure must not reach the editor
             logger.warn("Completion failed", e);
             return new ArrayList<>();
+        }
+    }
+
+    /**
+     * Adds the Javadoc of the member or the type that an item offers. That may read the source of
+     * it, which is why it is not done for every item at once.
+     */
+    public CompletionItem withDocumentation(CompletionItem item) {
+        try {
+            Member member = Member.of(item);
+            if (member != null) {
+                SemanticAnalyzer.exclusively(() -> new Documentation(project).markdownOf(member))
+                        .ifPresent(text -> item.setDocumentation(new MarkupContent(MarkupKind.MARKDOWN, text)));
+            }
+        } catch (RuntimeException | StackOverflowError e) {
+            logger.warn("No documentation for {}", item.getLabel(), e);
+        }
+        return item;
+    }
+
+    /** The methods that the call around a position can mean, or null if there is no call. */
+    public SignatureHelp getSignatureHelp(String text, Position caretPosition) {
+        try {
+            return SemanticAnalyzer.exclusively(() -> new Signatures(project).at(text, new Positions(text).offsetOf(caretPosition)));
+        } catch (RuntimeException | StackOverflowError e) {
+            logger.warn("Signature help failed", e);
+            return null;
         }
     }
 
@@ -282,6 +312,7 @@ public class Mvel3CompletionHelper {
         for (Map.Entry<String, String> imported : importedClasses.entrySet()) {
             CompletionItem item = createCompletionItem(imported.getValue(), CompletionItemKind.Class);
             item.setDetail(imported.getKey());
+            new Member(imported.getKey(), null, null).describe(item);
             items.putIfAbsent(imported.getValue(), item);
         }
     }
@@ -305,7 +336,7 @@ public class Mvel3CompletionHelper {
     }
 
     /** The document with the marker in it, in the versions that {@link SemanticAnalyzer} tries. */
-    private static List<String> versionsOf(String text, CaretContext caret, int insertAt, String access, int resumeAt) {
+    static List<String> versionsOf(String text, CaretContext caret, int insertAt, String access, int resumeAt) {
         String head = text.substring(0, insertAt) + access + SemanticAnalyzer.MARKER;
         String tail = text.substring(resumeAt);
         String closers = caret.closersAt(insertAt);
@@ -324,8 +355,13 @@ public class Mvel3CompletionHelper {
 
         boolean script = caret.documentKind() == DocumentKind.SCRIPT;
         return script
-                ? versions.stream().map(version -> SCRIPT_HEAD + version + SCRIPT_TAIL).toList()
+                ? versions.stream().map(Mvel3CompletionHelper::asUnit).toList()
                 : versions;
+    }
+
+    /** Statements as the body of a method, which is what MVEL makes of a script. */
+    static String asUnit(String script) {
+        return SCRIPT_HEAD + script + SCRIPT_TAIL;
     }
 
     private TypeSolver typeSolver() {
