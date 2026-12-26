@@ -1,6 +1,5 @@
 package org.mvel3.completion;
 
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,7 +7,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.github.javaparser.resolution.TypeSolver;
-import com.github.javaparser.symbolsolver.resolution.typesolvers.TypeSolverBuilder;
 import com.vmware.antlr4c3.CodeCompletionCore;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionItemKind;
@@ -72,9 +70,16 @@ public class Mvel3CompletionHelper {
     /** Fully qualified name to simple name, in the order the classes were added. */
     private final Map<String, String> importedClasses = new LinkedHashMap<>();
 
-    private TypeSolver typeSolver;
+    private final ProjectClasses project;
 
+    /** Completion with the classes of the JDK and of MVEL. */
     public Mvel3CompletionHelper() {
+        this(ProjectClasses.NONE);
+    }
+
+    /** Completion in a document of a project. */
+    public Mvel3CompletionHelper(ProjectClasses project) {
+        this.project = project;
         initImportedClasses();
     }
 
@@ -119,7 +124,7 @@ public class Mvel3CompletionHelper {
      */
     public List<CompletionItem> getCompletionItems(String text, Position caretPosition) {
         try {
-            return complete(text, new Positions(text).offsetOf(caretPosition));
+            return SemanticAnalyzer.exclusively(() -> complete(text, new Positions(text).offsetOf(caretPosition)));
         } catch (RuntimeException | StackOverflowError e) {
             // completion runs on code that is being typed: a failure must not reach the editor
             logger.warn("Completion failed", e);
@@ -324,15 +329,7 @@ public class Mvel3CompletionHelper {
     }
 
     private TypeSolver typeSolver() {
-        if (typeSolver == null) {
-            // TODO: the class path and the sources of the project that the document belongs to
-            TypeSolverBuilder builder = new TypeSolverBuilder().withCurrentClassloader();
-            if (Paths.get("src/main/java").toFile().exists()) {
-                builder.withSourceCode("src/main/java");
-            }
-            typeSolver = builder.build();
-        }
-        return typeSolver;
+        return project.typeSolver();
     }
 
     // ---- items --------------------------------------------------------------------------

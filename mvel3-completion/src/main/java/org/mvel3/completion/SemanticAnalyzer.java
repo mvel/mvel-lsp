@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
@@ -98,6 +99,19 @@ final class SemanticAnalyzer {
     SemanticAnalyzer(TypeSolver typeSolver, Collection<String> importedClasses) {
         this.typeSolver = typeSolver;
         this.importedClasses = importedClasses;
+    }
+
+    /**
+     * Runs one analysis at a time. JavaParser keeps its visitors and what it has worked out in
+     * static fields, and the types of a project in maps that are not made for several threads. What
+     * it worked out for one document is of no use for the next, and would never be given back.
+     */
+    static synchronized <T> T exclusively(Supplier<T> analysis) {
+        try {
+            return analysis.get();
+        } finally {
+            JavaParserFacade.clearInstances();
+        }
     }
 
     /**
@@ -356,7 +370,7 @@ final class SemanticAnalyzer {
     }
 
     /** {@code Math} or {@code java.util.List} as text, or null if the expression is not a plain name. */
-    private static String qualifiedName(Expression expression) {
+    static String qualifiedName(Expression expression) {
         if (expression instanceof NameExpr name) {
             return name.getNameAsString();
         }

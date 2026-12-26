@@ -84,7 +84,7 @@ public class Mvel3LspDocumentService implements TextDocumentService {
         logger.info("Completion requested for {} at position {}:{}", uri, caretPosition.getLine(), caretPosition.getCharacter());
         logger.debug("Document text length: {}", text != null ? text.length() : 0);
 
-        Mvel3CompletionHelper helper = new Mvel3CompletionHelper();
+        Mvel3CompletionHelper helper = new Mvel3CompletionHelper(server.getProjects().now(uri));
         List<CompletionItem> completionItems = helper.getCompletionItems(text, caretPosition);
 
         // to the editor's output channel, not as a pop-up: completion is asked for at every dot

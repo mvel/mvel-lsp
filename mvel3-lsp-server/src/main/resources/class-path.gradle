@@ -1,0 +1,20 @@
+// Added to a build by the MVEL3 language server (see BuildToolClassPath): writes the class path of
+// the project in mvel3.projectDir to the file mvel3.classPathFile. What cannot be resolved is left out.
+allprojects { project ->
+    project.afterEvaluate {
+        if (project.projectDir.canonicalFile == new File(gradle.startParameter.projectProperties['mvel3.projectDir']).canonicalFile) {
+            project.tasks.register('mvel3ClassPath') {
+                doLast {
+                    def files = new LinkedHashSet<File>()
+                    ['compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath'].each { name ->
+                        def configuration = project.configurations.findByName(name)
+                        if (configuration != null) {
+                            files.addAll(configuration.incoming.artifactView { it.lenient(true) }.files.files)
+                        }
+                    }
+                    new File(gradle.startParameter.projectProperties['mvel3.classPathFile']).setText(files.join(File.pathSeparator), 'UTF-8')
+                }
+            }
+        }
+    }
+}

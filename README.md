@@ -22,10 +22,19 @@ Completion works in compilation units (a package, imports, types) and in scripts
 - Syntax errors, as MVEL's own parser finds them, are shown while you type
 - Syntax highlighting of MVEL3, including the syntax above, numbers with a unit (`10km`) and hash tags (`100#EUR`)
 
+Types come from the JDK, from MVEL and from the project that the file belongs to: the nearest folder above it with a `pom.xml` or a Gradle build file. Its Java sources and compiled classes, and those of the other modules of the build, are used as they are. For the libraries the server asks Maven or Gradle once, in the background.
+
+| Setting | |
+|---|---|
+| `mvel3.project.detect` | Whether Maven or Gradle may be run to find the libraries (default: `true`) |
+| `mvel3.project.classPath` | More jars and folders of classes; `lib/*` is every jar in `lib` |
+| `mvel3.project.sourcePath` | More folders of Java sources |
+
+What the server finds, and why it may not find something, is in the output channel *MVel3 Language Server*. Because it runs the build of a project, the extension is off in workspaces that are not trusted.
+
 Not there yet:
 
 - A number with a unit (`10km`) and a hash tag (`100#EUR`) complete as a plain `Object`
-- Types come from the JDK and from the classes the server runs with, not from the class path of the project
 
 ### Requirements
 

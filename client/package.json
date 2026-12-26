@@ -17,6 +17,13 @@
   "activationEvents": [
     "onLanguage:mvel3"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "The language server runs Maven or Gradle to find the libraries of a project."
+    },
+    "virtualWorkspaces": false
+  },
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
@@ -25,6 +32,34 @@
         "title": "Mvel3"
       }
     ],
+    "configuration": {
+      "title": "MVEL3",
+      "properties": {
+        "mvel3.project.detect": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Run Maven or Gradle (the wrapper of the project, if it has one) to find the libraries of the project that a `.mvel` file belongs to. Sources and compiled classes of the project are found without that."
+        },
+        "mvel3.project.classPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "window",
+          "markdownDescription": "More jars and folders of classes, whose types are offered in `.mvel` files. `lib/*` is every jar in the folder `lib`. Relative paths start at the workspace folder."
+        },
+        "mvel3.project.sourcePath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "window",
+          "markdownDescription": "More folders of Java sources, whose types are offered in `.mvel` files. Relative paths start at the workspace folder."
+        }
+      }
+    },
     "languages": [
       {
         "id": "mvel3",

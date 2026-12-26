@@ -7,6 +7,7 @@ Brought up to the MVEL3 language as it is on the main branch of [mvel/mvel](http
 ### Features
 - Syntax errors are shown while you type, at the place where something is missing and in words; also a line without its `;` that MVEL would read together with the next one
 - Local variables, parameters, pattern variables, fields and methods are offered where they can be used, with their type
+- The types of the project: its sources, its classes and, by asking Maven or Gradle, its libraries. The settings `mvel3.project.*` add to that or turn it off
 - Completion in scripts: documents that are statements or one expression, without a class around them
 - Completion in code that does not parse yet (#10), also when another statement is broken
 - Members after the null-safe `?.` and the non-null assertion `!.`, and static members after a type name
@@ -19,6 +20,7 @@ Brought up to the MVEL3 language as it is on the main branch of [mvel/mvel](http
 - Syntax highlighting of the whole language: keywords, MVEL's operators (`?.`, `!.`, `?:`, `**`, `±`, `..`, `..<`, `./`), inline casts, hash tags, `BigDecimal`, `BigInteger` and unit literals, text blocks, annotations
 
 ### Fixes
+- Members after a call on a qualified type name, like `java.time.LocalDate.now().`
 - The completion engine compiles against the current MVEL3 lexer again
 - Completion no longer opens two pop-up messages per request; the same text goes to the output channel of the language server
 - Brackets, comments and auto-closing pairs work in `.mvel` files: the extension named a language configuration file that did not exist

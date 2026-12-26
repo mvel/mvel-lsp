@@ -1,13 +1,18 @@
 package org.mvel3.lsp.server;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 import org.eclipse.lsp4j.CompletionOptions;
 import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.lsp4j.InitializeResult;
+import org.eclipse.lsp4j.MessageParams;
+import org.eclipse.lsp4j.MessageType;
 import org.eclipse.lsp4j.ServerCapabilities;
 import org.eclipse.lsp4j.TextDocumentSyncKind;
+import org.eclipse.lsp4j.WorkspaceFoldersOptions;
+import org.eclipse.lsp4j.WorkspaceServerCapabilities;
 import org.eclipse.lsp4j.services.LanguageClient;
 import org.eclipse.lsp4j.services.LanguageClientAware;
 import org.eclipse.lsp4j.services.LanguageServer;
@@ -24,12 +29,25 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
 
     private final Mvel3LspDocumentService textService;
     private final WorkspaceService workspaceService;
+    private final Projects projects;
 
     private LanguageClient client;
 
     public Mvel3LspServer() {
         textService = new Mvel3LspDocumentService(this);
-        workspaceService = new Mvel3LspWorkspaceService();
+        projects = new Projects(new BuildToolClassPath(), this::log);
+        workspaceService = new Mvel3LspWorkspaceService(projects);
+    }
+
+    Projects getProjects() {
+        return projects;
+    }
+
+    /** Writes to the output channel that the editor has for this server. */
+    void log(String message) {
+        if (client != null) {
+            client.logMessage(new MessageParams(MessageType.Info, message));
+        }
     }
 
     @Override
@@ -51,6 +69,17 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         CompletionOptions completionOptions = new CompletionOptions();
         completionOptions.setTriggerCharacters(COMPLETION_TRIGGER_CHARACTERS);
         initializeResult.getCapabilities().setCompletionProvider(completionOptions);
+
+        WorkspaceFoldersOptions workspaceFolders = new WorkspaceFoldersOptions();
+        workspaceFolders.setSupported(true);
+        workspaceFolders.setChangeNotifications(true);
+        initializeResult.getCapabilities().setWorkspace(new WorkspaceServerCapabilities(workspaceFolders));
+
+        projects.setSettings(Mvel3LspWorkspaceService.settings(params.getInitializationOptions()));
+        if (params.getWorkspaceFolders() != null) {
+            projects.setWorkspaceFolders(params.getWorkspaceFolders().stream()
+                    .map(folder -> Projects.toPath(folder.getUri())).filter(Objects::nonNull).toList());
+        }
         return CompletableFuture.supplyAsync(() -> initializeResult);
     }
 
