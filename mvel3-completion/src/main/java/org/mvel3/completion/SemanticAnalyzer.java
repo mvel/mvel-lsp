@@ -110,6 +110,10 @@ final class SemanticAnalyzer {
      * it worked out for one document is of no use for the next, and would never be given back.
      */
     static synchronized <T> T exclusively(Supplier<T> analysis) {
+        // The solver takes the registered type extractor as soon as a type solver is made,
+        // so it has to be MVEL's before that, and what was made with another one must go.
+        registerMvelVisitors();
+        JavaParserFacade.clearInstances();
         try {
             return analysis.get();
         } finally {

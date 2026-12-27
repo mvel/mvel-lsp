@@ -2,6 +2,7 @@ package org.mvel3.completion;
 
 import static org.mvel3.completion.CompletionFixture.labelsOfKind;
 import static org.mvel3.completion.CompletionFixture.itemsAt;
+import com.github.javaparser.symbolsolver.javaparsermodel.TypeExtractor;
 import org.eclipse.lsp4j.CompletionItemKind;
 import org.eclipse.lsp4j.CompletionItem;
 import java.util.List;
@@ -49,6 +50,15 @@ class TypeCompletionTest {
     @Test
     void afterInlineCast_offersMembersOfTheCastType() {
         assertThat(labelsAt(inClinic("waiting#java.util.ArrayList#.<caret>"))).contains("trimToSize", "ensureCapacity");
+    }
+
+    /** At the start of the server JavaParser's own type extractor is registered, which knows nothing of MVEL. */
+    @Test
+    void afterInlineCast_inTheFirstQuestionToTheServer() {
+        TypeExtractor.setFactory(TypeExtractor::new);
+        Mvel3CompletionHelper helper = new Mvel3CompletionHelper(new ProjectClasses(List.of(), List.of()));
+
+        assertThat(labelsAt(helper, inClinic("waiting#java.util.ArrayList#.<caret>"))).contains("trimToSize", "ensureCapacity");
     }
 
     @Test
