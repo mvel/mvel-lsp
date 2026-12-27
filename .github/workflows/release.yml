@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  # MVEL's build takes the Permuplate plugin from GitHub Packages
+  packages: read
 
 jobs:
   tagged-release:
@@ -22,14 +24,21 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: 'maven'
+          # GitHub Packages wants a login even for public packages; see build-mvel-main
+          server-id: github-permuplate
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
 
       - name: Set up Maven
         uses: stCarolas/setup-maven@d6af6abeda15e98926a57b5aa970a96bb37f97d1 # v5
         with:
           maven-version: '3.9.12'
 
+      - name: Build mvel main
+        uses: ./.github/actions/build-mvel-main
+
       - name: Build with Maven
-        run: mvn --batch-mode --update-snapshots install
+        run: mvn --batch-mode -ntp install
       - run: mkdir staging && cp mvel3-lsp-server/target/mvel3-lsp-server-jar-with-dependencies.jar staging
 
       - name: Install Node.js
