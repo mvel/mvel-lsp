@@ -75,6 +75,7 @@ class TypeErrorsTest {
             "patient.name = \"Ann\";",
             "patient.address.city = \"Tokyo\";",
             "patient.age += 2;",
+            "patient.age = 3B;",
             "patient.age++;",
             "var age = patient.age = 42;",
             "waiting[0].age += 1;",
@@ -277,7 +278,6 @@ class TypeErrorsTest {
             "if (patient.age) { }         | patient.age    | int cannot be converted to boolean",
             "int i = 3.5;                 | 3.5            | Possible lossy conversion from double to int",
             "patient.age = 3.7;           | 3.7            | Possible lossy conversion from double to int",
-            "patient.age = 3B;            | 3B             | BigDecimal cannot be converted to int",
             "return 1;                    | 1              | Unexpected return value",
             "for (var e : patient.age) { } | patient.age   | for-each needs an array or an Iterable, not int",
             "var d = patient * 2;         | patient * 2    | '*' cannot be applied to Person and int",
@@ -433,6 +433,28 @@ class TypeErrorsTest {
         List<Diagnostic> errors = TypeErrors.of(text, new ProjectClasses(List.of(sources), List.of()));
 
         assertThat(describe(text, errors)).containsExactly("totl: 'totl' is not a member of Order");
+    }
+
+    @Test
+    void propertiesOfAClassOfTheProject(@TempDir Path sources) throws IOException {
+        Path file = sources.resolve("com/acme/Order.java");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, """
+                package com.acme;
+                public class Order {
+                    private int total;
+                    private int hidden;
+                    public int getTotal() { return total; }
+                    public void setTotal(int total) { this.total = total; }
+                    int getHidden() { return hidden; }
+                }
+                """);
+        String text = "import com.acme.Order;\nclass A { void a(Order o) {"
+                + " o.total = 1; o.total += 2; o.total++; int i = o.total; var o2 = new Order(); o2.total = o.total; i = o.hidden; } }";
+
+        List<Diagnostic> errors = TypeErrors.of(text, new ProjectClasses(List.of(sources), List.of()));
+
+        assertThat(describe(text, errors)).singleElement().asString().startsWith("hidden: ");
     }
 
     private static String longMethod(int pairs) {
