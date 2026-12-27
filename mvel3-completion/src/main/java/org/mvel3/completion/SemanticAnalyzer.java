@@ -16,10 +16,12 @@ import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
+import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.SimpleName;
 import com.github.javaparser.ast.stmt.BlockStmt;
+import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.Statement;
 import com.github.javaparser.ast.type.ArrayType;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
@@ -228,6 +230,7 @@ final class SemanticAnalyzer {
                 return Optional.empty();
             }
             plainNavigation(unit);
+            callInLambda(unit);
             flattenDestructuring(unit);
             lowerTupleTypes(unit);
             new JavaSymbolSolver(typeSolver).inject(unit);
@@ -293,6 +296,20 @@ final class SemanticAnalyzer {
                 call.replace(new MethodCallExpr(scope, call.getTypeArguments().orElse(null), call.getName(), call.getArguments()));
             } else {
                 node.replace(((MethodCallExpr) node).getArgument(0));
+            }
+        }
+    }
+
+    /**
+     * A lambda that is void does something, so {@code each -> each.name} is no body for it, but
+     * {@code each -> each.name()} is. Only with such a body does the symbol solver find
+     * {@code forEach}, and with it the type of {@code each}.
+     */
+    private static void callInLambda(CompilationUnit unit) {
+        for (FieldAccessExpr access : unit.findAll(FieldAccessExpr.class, field -> isMarker(field.getNameAsString()))) {
+            if (access.getParentNode().orElse(null) instanceof ExpressionStmt body
+                    && body.getParentNode().orElse(null) instanceof LambdaExpr) {
+                access.replace(new MethodCallExpr(access.getScope(), access.getName(), new NodeList<>()));
             }
         }
     }

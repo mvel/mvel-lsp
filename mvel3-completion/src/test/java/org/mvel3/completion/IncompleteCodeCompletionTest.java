@@ -58,6 +58,8 @@ class IncompleteCodeCompletionTest {
     @Test
     void lambdaParameter_hasTheTypeOfTheElements() {
         assertThat(labelsAt(inClinic("waiting.forEach(each -> each.<caret>);"))).contains(PERSON_MEMBERS);
+        assertThat(labelsAt(inClinic("waiting.forEach(each -> each.getAddress().<caret>);"))).contains(ADDRESS_MEMBERS);
+        assertThat(labelsAt(inClinic("waiting.stream().map(each -> each.<caret>);"))).contains(PERSON_MEMBERS);
     }
 
     @Test
