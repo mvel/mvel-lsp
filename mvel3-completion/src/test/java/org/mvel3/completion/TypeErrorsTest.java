@@ -75,6 +75,12 @@ class TypeErrorsTest {
             "patient.name = \"Ann\";",
             "patient.address.city = \"Tokyo\";",
             "patient.age += 2;",
+            "patient.age++;",
+            "var age = patient.age = 42;",
+            "waiting[0].age += 1;",
+            "waiting[^1] = patient;",
+            "var names = waiting.map(p -> p.name).toList();",
+            "var x = patient.address?.city.length();",
             "patient.name;",
             "patient = new Person(\"Ann\", 41); patient.age = 42;",
             "waiting = [patient]; waiting.add(patient);",
@@ -281,8 +287,6 @@ class TypeErrorsTest {
             "var x = 1; var x = 2;        | x              | 'x' is already defined",
             "int y; y++;                  | y              | 'y' might not have been initialized",
             "1 + 2; patient.age = 1;      | 1 + 2          | Not a statement",
-            "var x = patient.address?.city.length(); | length | What is before this can be null: use '?.' here too",
-            "patient.age++;               | patient.age    | A variable is needed here, not a value",
     })
     void wrongType(String statement, String underlined, String message) {
         assertThat(errorsIn(statement)).containsExactly(underlined + ": " + message);
