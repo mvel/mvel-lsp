@@ -35,6 +35,7 @@ import com.github.javaparser.ast.expr.EnclosedExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.InstanceOfExpr;
+import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.LiteralExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
@@ -487,6 +488,23 @@ final class MvelToJava {
                     places.add(place);
                 }
                 statement.replace(new EmptyStmt());
+            }
+        }
+        return places;
+    }
+
+    /** A lambda with a block, by its place, and the start of the statement that it is in. */
+    record LambdaPlace(int start, int end, int startOfStatement) {
+    }
+
+    List<LambdaPlace> lambdasWithABlock() {
+        List<LambdaPlace> places = new ArrayList<>();
+        for (LambdaExpr lambda : original.findAll(LambdaExpr.class, lambda -> lambda.getBody() instanceof BlockStmt)) {
+            Node statement = innermostStatementOf(lambda);
+            int[] outer = statement == null ? null : MarkedJava.rangeOf(statement, positions);
+            int[] place = MarkedJava.rangeOf(lambda, positions);
+            if (outer != null && place != null) {
+                places.add(new LambdaPlace(place[0], place[1], outer[0]));
             }
         }
         return places;

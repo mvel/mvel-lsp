@@ -313,6 +313,28 @@ class TypeErrorsTest {
                 underlined + ": " + message, "nmae: 'nmae' is not a member of Person");
     }
 
+    /** Java has no {@code List.map}, so it cannot say whether these are valid Java. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "waiting.map(p -> { return p.discharge(); });     | discharge | 'discharge' is not a method of Person",
+            "waiting.map(p -> { return p * 2; });             | p * 2     | '*' cannot be applied to Person and int",
+            "waiting.map(p -> { int i = 3.5; return i; });    | 3.5       | Possible lossy conversion from double to int",
+            "waiting.map(p -> { if (p.age > 1) { p.nmae = 1; } return p; }); | nmae | 'nmae' is not a member of Person",
+    })
+    void inALambdaForAMethodThatOnlyMvelHas(String statement, String underlined, String message) {
+        assertThat(errorsIn(statement)).containsExactly(underlined + ": " + message);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "waiting.map(p -> { return p.name; }).toList();",
+            "waiting.map(p -> { var age = p.age; age = age + 1; p.age = 3B; return age * 2B + 1; }).toList();",
+            "waiting.map(p -> { for (int i = 0; i < 3; i++) { p.age += i; } return p; }).filter(p -> { return p.age > 2; }).toList();",
+    })
+    void noErrorInALambdaForAMethodThatOnlyMvelHas(String statement) {
+        assertThat(errorsIn(statement)).isEmpty();
+    }
+
     @Test
     void anOperatorThatTheTypesDoNotHave_hidesNoOtherMistakeInItsBlock() {
         assertThat(errorsIn("""

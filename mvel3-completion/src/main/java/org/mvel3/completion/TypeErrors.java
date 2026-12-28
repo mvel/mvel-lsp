@@ -23,6 +23,7 @@ import org.mvel3.completion.CaretContext.DocumentKind;
 import org.mvel3.completion.JavaCheck.Problem;
 import org.mvel3.completion.MarkedJava.Place;
 import org.mvel3.completion.MarkedJava.StatementPlace;
+import org.mvel3.completion.MvelToJava.LambdaPlace;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -212,8 +213,14 @@ public final class TypeErrors {
                 invalid.add(statement.start());
             }
         }
+        // of a lambda that is passed to a method that only MVEL has, Java does not look at the statements
+        List<LambdaPlace> notLookedAt = SemanticAnalyzer.exclusively(translation::lambdasWithABlock).stream()
+                .filter(lambda -> invalid.contains(lambda.startOfStatement())).toList();
         MarkedJava java = plain;
         found.removeIf(error -> {
+            if (notLookedAt.stream().anyMatch(lambda -> lambda.start() <= error.start() && error.end() <= lambda.end())) {
+                return false;
+            }
             if (leftOut.stream().anyMatch(place -> place[0] <= error.start() && error.end() <= place[1])) {
                 return false; // only MVEL can say something about it
             }
