@@ -292,6 +292,80 @@ class TypeErrorsTest {
         assertThat(errorsIn(statement)).containsExactly(underlined + ": " + message);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "var d = 2 * 3 * patient;          | 2 * 3 * patient    | '*' cannot be applied to int and Person",
+            "var d = 2 * patient * 3;          | 2 * patient        | '*' cannot be applied to int and Person",
+            "var d = 1 + (patient - 1);        | patient - 1        | '-' cannot be applied to Person and int",
+            "var b = patient > 3;              | patient > 3        | '>' cannot be applied to Person and int",
+            "var b = patient == 3;             | patient == 3       | Incomparable types: Person and int",
+            "patient.age += true;              | patient.age += true | '+' cannot be applied to int and boolean",
+            "var d = patient ** 2;             | patient ** 2       | '**' cannot be applied to Person and int",
+            "var d = patient.address * 2B;     | patient.address * 2B | '*' cannot be applied to Address and BigDecimal",
+            "if (patient * 2 > 1) { }          | patient * 2        | '*' cannot be applied to Person and int",
+            "waiting.forEach(p -> { var d = p * 2; }); | p * 2      | '*' cannot be applied to Person and int",
+            "waiting.stream().map(p -> { return p * 2; }).toList(); | p * 2 | '*' cannot be applied to Person and int",
+            "waiting.map(p -> p * 2);          | p * 2              | '*' cannot be applied to Person and int",
+    })
+    void operatorThatTheTypesDoNotHave(String statement, String underlined, String message) {
+        assertThat(errorsIn(statement)).containsExactly(underlined + ": " + message);
+        assertThat(errorsIn("if (patient != null) { " + statement + " patient.nmae = 1; }")).containsExactly(
+                underlined + ": " + message, "nmae: 'nmae' is not a member of Person");
+    }
+
+    @Test
+    void anOperatorThatTheTypesDoNotHave_hidesNoOtherMistakeInItsBlock() {
+        assertThat(errorsIn("""
+                for (Person each : waiting) {
+                    total = 1;
+                    var d = each * 2;
+                    d.foo();
+                    total = total + 1;
+                    each.nmae = 1;
+                    if (each - 1 > 2) { return; }
+                    int i = 3.5;
+                }
+                patient.nmae = 2;
+                """)).containsExactly(
+                "each * 2: '*' cannot be applied to Person and int",
+                "nmae: 'nmae' is not a member of Person",
+                "each - 1: '-' cannot be applied to Person and int",
+                "3.5: Possible lossy conversion from double to int",
+                "nmae: 'nmae' is not a member of Person");
+    }
+
+    @Test
+    void anOperatorThatTheTypesDoNotHave_inAFieldAndAReturn() {
+        String text = """
+                import org.mvel3.domain.Person;
+                class A {
+                    Person patient;
+                    int twice = patient * 2;
+                    int a() { return patient * 2; }
+                    int b(boolean c) { if (c) { return patient - 2; } return 1; }
+                }
+                """;
+
+        assertThat(describe(text, errorsOf(text))).containsExactly(
+                "patient * 2: '*' cannot be applied to Person and int",
+                "patient * 2: '*' cannot be applied to Person and int",
+                "patient - 2: '-' cannot be applied to Person and int");
+    }
+
+    @Test
+    void anOperatorThatTheTypesDoNotHave_namesATypeOfTheDocument() {
+        String text = "class Bed { int size; } class A { boolean a(Bed bed) { return bed == 3; } }";
+
+        assertThat(describe(text, errorsOf(text))).containsExactly("bed == 3: Incomparable types: Bed and int");
+    }
+
+    @Test
+    void anOperatorThatTheTypesDoNotHave_inAScript() {
+        assertThat(errorsInScript("var on = true;\nif (on) { var d = on * 2; }\nint i = 3.5;")).containsExactly(
+                "on * 2: '*' cannot be applied to boolean and int",
+                "3.5: Possible lossy conversion from double to int");
+    }
+
     @Test
     void callsOfTheDocumentsOwnMethodsAreChecked() {
         String text = "class A { static int sum(int... all) { return 1; } void b(int i) { } void a() { sum(1, true); b(true); b(1, 2); this.b(1, 2); } }";

@@ -251,6 +251,7 @@ public final class TypeErrors {
                 other(problem);
             }
         }
+        translation.refused().forEach(refused -> add(refused.start(), refused.end(), refused.message()));
         if (!script && !supertypeUnknown) {
             translation.unknownMethods().forEach((offset, name) ->
                     add(offset, offset + name.length(), "Cannot find the method '" + name + "'"));

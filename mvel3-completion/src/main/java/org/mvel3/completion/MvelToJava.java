@@ -55,6 +55,7 @@ import org.mvel3.CompilerParameters;
 import org.mvel3.ContentType;
 import org.mvel3.ContextType;
 import org.mvel3.MVELBuilder;
+import org.mvel3.MVELCompilationException;
 import org.mvel3.parser.MvelParser;
 import org.mvel3.parser.ast.expr.DrlNameExpr;
 import org.mvel3.parser.ast.expr.BareSuffixExpr;
@@ -109,6 +110,13 @@ final class MvelToJava {
     private final List<int[]> valuesOnTheirOwn = new ArrayList<>();
     private final long start = System.nanoTime();
     private boolean fieldLeftOut;
+    /** Whether something inside a statement was left out, because MVEL refuses it. */
+    private boolean partLeftOut;
+    private final List<Refused> refused = new ArrayList<>();
+
+    /** Something that MVEL refuses, by its place. */
+    record Refused(int start, int end, String message) {
+    }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     MvelToJava(CompilationUnit unit, Positions positions, TypeSolver typeSolver, BooleanSupplier wanted) {
@@ -238,10 +246,15 @@ final class MvelToJava {
     }
 
     private void rewriteField(FieldDeclaration field) {
+        FieldDeclaration written = field.clone();
         try {
             new MVELToJavaRewriter(context).rewriteChildren(new Only(field));
         } catch (RuntimeException | StackOverflowError e) {
             logger.debug("A field is not checked", e);
+            if (e instanceof MVELCompilationException refusal) {
+                written.setParentNode(field.getParentNode().orElse(null));
+                refuse(written, refusal);
+            }
             fieldLeftOut = true;
             field.getVariables().forEach(variable -> {
                 namesOfWhatIsLeftOut.add(variable.getNameAsString());
@@ -266,7 +279,7 @@ final class MvelToJava {
                 continue;
             }
             int before = body.getStatements().size();
-            boolean rewritten = rewrite(statement, rewriter);
+            boolean rewritten = rewrite(statement, number, body, index, rewriter);
             // it can have been replaced, by one statement or by several
             int after = index + 1 + body.getStatements().size() - before;
             List<Statement> parts = new ArrayList<>(body.getStatements().subList(index, after));
@@ -281,18 +294,73 @@ final class MvelToJava {
         return true;
     }
 
-    private boolean rewrite(Statement statement, MVELToJavaRewriter rewriter) {
+    /**
+     * Rewrites a statement of a body. What MVEL refuses in it is reported and left out, so that the
+     * rest of the statement, which can be a long block, is still checked.
+     */
+    private boolean rewrite(Statement statement, int number, BlockStmt body, int index, MVELToJavaRewriter rewriter) {
+        Set<String> declared = new HashSet<>(rewriter.getDeclaredVars());
+        int size = body.getStatements().size();
+        Throwable failure = rewrite(statement, rewriter);
+        Statement written = null;
+        while (failure instanceof MVELCompilationException refusal) {
+            if (written == null) {
+                written = original.findFirst(Statement.class, node -> node.containsData(MarkedJava.STATEMENT)
+                        && node.getData(MarkedJava.STATEMENT) == number).orElseThrow().clone();
+            }
+            // the rewriter may have put a declaration before it
+            while (body.getStatements().size() > size) {
+                body.getStatements().remove(index);
+            }
+            body.getStatements().set(index, written);
+            rewriter.getDeclaredVars().retainAll(declared);
+            Statement part = refuse(written, refusal);
+            if (part == null || System.nanoTime() - start > MAX_NANOS || !wanted.getAsBoolean()) {
+                return false;
+            }
+            namesOfWhatIsLeftOut.addAll(namesDeclaredBy(part));
+            part.replace(new EmptyStmt());
+            partLeftOut = true;
+
+            Statement again = written.clone();
+            body.getStatements().set(index, again);
+            failure = rewrite(again, rewriter);
+        }
+        if (failure != null) {
+            unknownMethodOf(body.getStatement(index + body.getStatements().size() - size), failure);
+        }
+        return failure == null;
+    }
+
+    /**
+     * Remembers what MVEL refuses.
+     *
+     * @param written a statement or a field that is not rewritten, at its place in the unit
+     * @return the statement in it that can be left out so that MVEL gets further, or null
+     */
+    private Statement refuse(Node written, MVELCompilationException refusal) {
+        Refusals.Refusal found = Refusals.find(written, refusal).orElse(null);
+        int[] place = found == null ? null : MarkedJava.rangeOfAllIn(found.expression(), positions);
+        if (place == null) {
+            return null;
+        }
+        refused.add(new Refused(place[0], place[1], found.message()));
+        Statement part = Refusals.statementToLeaveOut(found.expression());
+        return part == written || part != null && !written.isAncestorOf(part) ? null : part;
+    }
+
+    /** Gives what the rewriter failed with, or null. */
+    private Throwable rewrite(Statement statement, MVELToJavaRewriter rewriter) {
         // the rewriter does not see all declarations, and would declare such a variable again where it is assigned
         Set<String> onlyInside = namesInside(statement);
         onlyInside.removeAll(rewriter.getDeclaredVars());
         onlyInside.forEach(name -> declare(new VarType(), name, rewriter));
         try {
             rewriter.rewriteChildren(new Only(statement));
-            return true;
+            return null;
         } catch (RuntimeException | StackOverflowError e) {
             logger.debug("A statement is not checked", e);
-            unknownMethodOf(statement, e);
-            return false;
+            return e;
         } finally {
             rewriter.getDeclaredVars().removeAll(onlyInside);
             if (statement instanceof ExpressionStmt expression && expression.getExpression() instanceof VariableDeclarationExpr declaration) {
@@ -473,7 +541,7 @@ final class MvelToJava {
     }
 
     boolean isAnythingLeftOut() {
-        return fieldLeftOut || !leftOut.isEmpty();
+        return fieldLeftOut || partLeftOut || !leftOut.isEmpty();
     }
 
     Set<String> namesOfWhatIsLeftOut() {
@@ -482,6 +550,11 @@ final class MvelToJava {
 
     boolean isFromTheApplication(int offset) {
         return namesFromTheApplication.contains(offset);
+    }
+
+    /** What MVEL refuses. */
+    List<Refused> refused() {
+        return refused;
     }
 
     /** Names of methods that do not exist, by their place. */
