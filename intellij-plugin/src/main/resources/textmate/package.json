@@ -1,0 +1,19 @@
+{
+  "name": "mvel3-textmate",
+  "contributes": {
+    "grammars": [
+      {
+        "language": "mvel3",
+        "scopeName": "source.mvel3",
+        "path": "./syntaxes/mvel3.tmLanguage.json"
+      }
+    ],
+    "languages": [
+      {
+        "id": "mvel3",
+        "aliases": ["MVEL3", "mvel3"],
+        "extensions": [".mvel"]
+      }
+    ]
+  }
+}

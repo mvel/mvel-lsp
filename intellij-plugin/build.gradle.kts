@@ -37,5 +37,8 @@ tasks {
         from(layout.projectDirectory.file("../mvel3-lsp-server/target/mvel3-lsp-server-jar-with-dependencies.jar")) {
             into(pluginName.map { "$it/server" })
         }
+        from(layout.projectDirectory.dir("src/main/resources/textmate")) {
+            into(pluginName.map { "$it/textmate" })
+        }
     }
 }

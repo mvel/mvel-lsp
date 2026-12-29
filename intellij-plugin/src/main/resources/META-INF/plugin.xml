@@ -31,5 +31,7 @@
     </extensions>
 
     <extensions defaultExtensionNs="com.intellij">
+        <textmate.bundleProvider
+                implementation="org.mvel.intellij.Mvel3TextMateBundleProvider"/>
     </extensions>
 </idea-plugin>
