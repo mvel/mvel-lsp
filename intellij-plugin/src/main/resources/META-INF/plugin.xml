@@ -1,0 +1,22 @@
+<idea-plugin>
+    <id>org.mvel.intellij</id>
+    <name>MVEL3</name>
+    <version>3.0.0-alpha1</version>
+    <vendor url="https://github.com/mvel">MVEL</vendor>
+    <description><![CDATA[
+        MVEL3 language support for JetBrains IDEs.
+        Provides syntax highlighting, code completion, hover documentation,
+        go-to-definition, find references, rename, diagnostics, and more
+        via the MVEL3 Language Server.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.redhat.devtools.lsp4ij</depends>
+    <depends>org.jetbrains.plugins.textmate</depends>
+
+    <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+    </extensions>
+
+    <extensions defaultExtensionNs="com.intellij">
+    </extensions>
+</idea-plugin>
