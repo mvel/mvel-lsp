@@ -18,6 +18,7 @@ import org.eclipse.lsp4j.MarkupContent;
 import org.eclipse.lsp4j.MarkupKind;
 import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.PrepareRenameResult;
+import org.eclipse.lsp4j.SelectionRange;
 import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.TextEdit;
 import org.mvel3.completion.CaretContext.DocumentKind;
@@ -98,6 +99,10 @@ public final class Mvel3Document {
 
     public List<FoldingRange> foldingRanges() {
         return FoldingRanges.of(text);
+    }
+
+    public List<SelectionRange> selectionRanges(List<Position> positions) {
+        return SelectionRanges.at(text, positions);
     }
 
 
