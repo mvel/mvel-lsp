@@ -120,6 +120,13 @@ public final class Mvel3Document {
         return new org.eclipse.lsp4j.SemanticTokens(data);
     }
 
+    public List<TextEdit> format(int tabSize, boolean insertSpaces) {
+        return Formatting.format(text, tabSize, insertSpaces);
+    }
+
+    public List<TextEdit> formatRange(Range range, int tabSize, boolean insertSpaces) {
+        return Formatting.formatRange(text, range, tabSize, insertSpaces);
+    }
 
     /**
      * Where the thing is declared that the name at a position stands for.

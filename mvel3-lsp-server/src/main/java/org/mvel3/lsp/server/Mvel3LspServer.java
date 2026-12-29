@@ -96,6 +96,8 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         initializeResult.getCapabilities().setSelectionRangeProvider(true);
         initializeResult.getCapabilities().setWorkspaceSymbolProvider(true);
         initializeResult.getCapabilities().setInlayHintProvider(true);
+        initializeResult.getCapabilities().setDocumentFormattingProvider(true);
+        initializeResult.getCapabilities().setDocumentRangeFormattingProvider(true);
         SemanticTokensWithRegistrationOptions semanticTokensOptions = new SemanticTokensWithRegistrationOptions(
                 org.mvel3.completion.SemanticTokens.LEGEND);
         semanticTokensOptions.setFull(true);
