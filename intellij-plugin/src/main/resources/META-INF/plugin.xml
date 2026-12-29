@@ -33,5 +33,12 @@
     <extensions defaultExtensionNs="com.intellij">
         <textmate.bundleProvider
                 implementation="org.mvel.intellij.Mvel3TextMateBundleProvider"/>
+        <applicationConfigurable
+                parentId="tools"
+                instance="org.mvel.intellij.Mvel3SettingsConfigurable"
+                id="org.mvel.intellij.settings"
+                displayName="MVEL3"/>
+        <applicationService
+                serviceImplementation="org.mvel.intellij.Mvel3SettingsState"/>
     </extensions>
 </idea-plugin>

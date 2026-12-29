@@ -32,9 +32,17 @@ tasks.test {
     useJUnitPlatform()
 }
 
+val serverJar = layout.projectDirectory.file("../mvel3-lsp-server/target/mvel3-lsp-server-jar-with-dependencies.jar")
+
 tasks {
     prepareSandbox {
-        from(layout.projectDirectory.file("../mvel3-lsp-server/target/mvel3-lsp-server-jar-with-dependencies.jar")) {
+        doFirst {
+            require(serverJar.asFile.exists()) {
+                "Server JAR not found at ${serverJar.asFile.absolutePath}. " +
+                    "Run './mvn clean install' in mvel-lsp first."
+            }
+        }
+        from(serverJar) {
             into(pluginName.map { "$it/server" })
         }
         from(layout.projectDirectory.dir("src/main/resources/textmate")) {
