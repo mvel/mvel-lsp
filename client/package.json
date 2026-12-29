@@ -6,7 +6,7 @@
   "version": "3.0.0-alpha1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tkobayas/mvel-lsp.git"
+    "url": "https://github.com/mvel/mvel-lsp.git"
   },
   "engines": {
     "vscode": "^1.75.0"
@@ -112,7 +112,7 @@
     "@types/vscode": "1.75.1",
     "@typescript-eslint/eslint-plugin": "8.59.4",
     "@typescript-eslint/parser": "8.59.4",
-    "@vscode/test-electron": "2.5.2",
+    "@vscode/test-electron": "4.0.0",
     "@vscode/vsce": "3.9.1",
     "eslint": "9.39.4",
     "glob": "11.1.0",

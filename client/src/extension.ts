@@ -85,7 +85,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                 // where the types come from that a document can use
                 fileEvents: [
                     vscode.workspace.createFileSystemWatcher('**/{pom.xml,*.gradle,*.gradle.kts}'),
-                    vscode.workspace.createFileSystemWatcher('**/*.{java,class,jar}')
+                    vscode.workspace.createFileSystemWatcher('**/*.{java,class,jar,mvel}')
                 ]
             }
         };
