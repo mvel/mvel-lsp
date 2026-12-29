@@ -182,12 +182,27 @@ public class Mvel3LspDocumentService implements TextDocumentService {
     }
 
 
-    /** The uses in the same document; other documents are not searched. */
     @Override
     public CompletableFuture<List<? extends Location>> references(ReferenceParams params) {
         String uri = params.getTextDocument().getUri();
-        return ask(params, document -> document.uses(params.getPosition(), params.getContext().isIncludeDeclaration()).stream()
-                .map(range -> new Location(uri, range)).toList());
+        return ask(params, document -> {
+            List<Location> local = document.uses(params.getPosition(), params.getContext().isIncludeDeclaration()).stream()
+                    .map(range -> new Location(uri, range)).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+            Optional<FileDeclaration> resolved = resolveAtCursor(uri, params.getPosition());
+            if (resolved.isPresent()) {
+                MvelWorkspaceIndex index = server.getWorkspaceIndex();
+                List<Location> crossFile = index.referencesOf(resolved.get().fqn());
+                for (Location loc : crossFile) {
+                    if (!loc.getUri().equals(uri)) {
+                        local.add(loc);
+                    }
+                }
+                if (params.getContext().isIncludeDeclaration()) {
+                    local.add(new Location(resolved.get().uri(), resolved.get().range()));
+                }
+            }
+            return local;
+        });
     }
 
     @Override
@@ -272,8 +287,49 @@ public class Mvel3LspDocumentService implements TextDocumentService {
     @Override
     public CompletableFuture<WorkspaceEdit> rename(RenameParams params) {
         String uri = params.getTextDocument().getUri();
-        return ask(uri, document -> new WorkspaceEdit(
-                Map.of(uri, orRefuse(() -> document.rename(params.getPosition(), params.getNewName())))));
+        return ask(uri, document -> {
+            List<TextEdit> localEdits = orRefuse(() -> document.rename(params.getPosition(), params.getNewName()));
+            Map<String, List<TextEdit>> changes = new java.util.HashMap<>(Map.of(uri, localEdits));
+            Optional<FileDeclaration> resolved = resolveAtCursor(uri, params.getPosition());
+            if (resolved.isPresent()) {
+                MvelWorkspaceIndex index = server.getWorkspaceIndex();
+                String oldName = resolved.get().name();
+                String newName = params.getNewName();
+                String oldFqn = resolved.get().fqn();
+                String newFqn = oldFqn.substring(0, oldFqn.length() - oldName.length()) + newName;
+                List<Location> crossFileRefs = index.referencesOf(oldFqn);
+                for (Location ref : crossFileRefs) {
+                    if (ref.getUri().equals(uri)) continue;
+                    changes.computeIfAbsent(ref.getUri(), k -> new ArrayList<>())
+                            .add(new TextEdit(ref.getRange(), newName));
+                }
+                for (MvelFileIndex file : index.filesImporting(oldFqn)) {
+                    String fileUri = file.uri();
+                    if (fileUri.equals(uri)) continue;
+                    String text = sourcesMap.getOrDefault(fileUri, readFile(fileUri));
+                    if (text == null) continue;
+                    String[] lines = text.split("\n", -1);
+                    for (int line = 0; line < lines.length; line++) {
+                        int col = lines[line].indexOf(oldFqn);
+                        if (col >= 0 && lines[line].contains("import")) {
+                            changes.computeIfAbsent(fileUri, k -> new ArrayList<>())
+                                    .add(new TextEdit(new Range(new Position(line, col), new Position(line, col + oldFqn.length())), newFqn));
+                        }
+                    }
+                }
+            }
+            return new WorkspaceEdit(changes);
+        });
+    }
+
+    private static String readFile(String uri) {
+        java.nio.file.Path path = Projects.toPath(uri);
+        if (path == null) return null;
+        try {
+            return java.nio.file.Files.isRegularFile(path) ? java.nio.file.Files.readString(path) : null;
+        } catch (java.io.IOException e) {
+            return null;
+        }
     }
 
     @Override

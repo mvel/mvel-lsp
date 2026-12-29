@@ -9,6 +9,7 @@ import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
+import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.Range;
 import org.mvel3.parser.antlr4.Mvel3Lexer;
@@ -89,6 +90,48 @@ public class MvelWorkspaceIndex {
                 .filter(file -> file.imports().contains(fqn)
                         || (wildcardImport != null && file.imports().contains(wildcardImport)))
                 .toList();
+    }
+
+    public List<Location> referencesOf(String fqn) {
+        String simpleName = fqn.contains(".") ? fqn.substring(fqn.lastIndexOf('.') + 1) : fqn;
+        List<Location> locations = new ArrayList<>();
+        for (MvelFileIndex file : files.values()) {
+            boolean importsIt = file.imports().contains(fqn);
+            if (!importsIt) {
+                String pkg = fqn.contains(".") ? fqn.substring(0, fqn.lastIndexOf('.')) : "";
+                importsIt = file.imports().contains(pkg + ".*") || pkg.equals(file.packageName());
+            }
+            if (!importsIt) continue;
+            String text = textOf(file.uri());
+            if (text == null) continue;
+            String[] lines = text.split("\n", -1);
+            for (int line = 0; line < lines.length; line++) {
+                int col = 0;
+                while ((col = lines[line].indexOf(simpleName, col)) >= 0) {
+                    int end = col + simpleName.length();
+                    boolean wordStart = col == 0 || !Character.isJavaIdentifierPart(lines[line].charAt(col - 1));
+                    boolean wordEnd = end >= lines[line].length() || !Character.isJavaIdentifierPart(lines[line].charAt(end));
+                    if (wordStart && wordEnd) {
+                        locations.add(new Location(file.uri(),
+                                new Range(new Position(line, col), new Position(line, end))));
+                    }
+                    col = end;
+                }
+            }
+        }
+        return locations;
+    }
+
+    private String textOf(String uri) {
+        String text = openDocuments.get(uri);
+        if (text != null) return text;
+        Path path = Projects.toPath(uri);
+        if (path == null) return null;
+        try {
+            return Files.isRegularFile(path) ? Files.readString(path) : null;
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     public MvelWorkspaceTypeSolver typeSolver() {
