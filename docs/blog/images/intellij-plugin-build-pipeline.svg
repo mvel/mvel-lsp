@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200" font-family="system-ui, -apple-system, sans-serif" font-size="12">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#555" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- Maven side -->
+  <rect x="20" y="20" width="260" height="160" rx="6" fill="#fff3e0" stroke="#e8a850" stroke-width="1.2"/>
+  <text x="150" y="42" text-anchor="middle" font-size="13" font-weight="600" fill="#b06000">Maven Build (mvel-lsp)</text>
+
+  <rect x="40" y="55" width="100" height="35" rx="4" fill="white" stroke="#e8a850"/>
+  <text x="90" y="77" text-anchor="middle" font-size="11" fill="#333">mvel3-</text>
+  <text x="90" y="70" text-anchor="middle" font-size="11" fill="#333">completion</text>
+
+  <rect x="160" y="55" width="100" height="35" rx="4" fill="white" stroke="#e8a850"/>
+  <text x="210" y="77" text-anchor="middle" font-size="11" fill="#333">mvel3-lsp-</text>
+  <text x="210" y="70" text-anchor="middle" font-size="11" fill="#333">server</text>
+
+  <rect x="40" y="110" width="220" height="35" rx="4" fill="#fef3cd" stroke="#e8c36b"/>
+  <text x="150" y="132" text-anchor="middle" font-size="11" font-weight="500" fill="#664d03">mvel3-lsp-server-jar-with-dependencies.jar</text>
+
+  <line x1="210" y1="90" x2="150" y2="110" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+
+  <!-- Arrow Maven → Gradle -->
+  <line x1="280" y1="127" x2="410" y2="90" stroke="#c62828" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arr)"/>
+  <text x="345" y="98" font-size="10" fill="#c62828" font-weight="500">copies JAR</text>
+
+  <!-- Gradle side -->
+  <rect x="400" y="20" width="280" height="160" rx="6" fill="#e8f0fe" stroke="#6b8ece" stroke-width="1.2"/>
+  <text x="540" y="42" text-anchor="middle" font-size="13" font-weight="600" fill="#2952a3">Gradle Build (intellij-plugin)</text>
+
+  <rect x="420" y="55" width="110" height="30" rx="4" fill="white" stroke="#6b8ece"/>
+  <text x="475" y="75" text-anchor="middle" font-size="11" fill="#333">Plugin JAR</text>
+
+  <rect x="545" y="55" width="120" height="30" rx="4" fill="white" stroke="#6b8ece"/>
+  <text x="605" y="75" text-anchor="middle" font-size="11" fill="#333">TextMate bundle</text>
+
+  <rect x="420" y="100" width="245" height="40" rx="4" fill="#c8e6c9" stroke="#66bb6a"/>
+  <text x="542" y="118" text-anchor="middle" font-size="11" fill="#1b5e20">mvel3-intellij-plugin-3.0.0-SNAPSHOT.zip</text>
+  <text x="542" y="133" text-anchor="middle" font-size="10" fill="#2e7d32">lib/ + server/ + textmate/</text>
+
+  <line x1="475" y1="85" x2="502" y2="100" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="605" y1="85" x2="572" y2="100" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+</svg>

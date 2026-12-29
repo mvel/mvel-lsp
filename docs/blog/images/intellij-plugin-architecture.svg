@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="system-ui, -apple-system, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#555" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <!-- IntelliJ IDE box -->
+  <rect x="20" y="20" width="680" height="380" rx="8" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.5"/>
+  <text x="360" y="45" text-anchor="middle" font-size="15" font-weight="600" fill="#333">IntelliJ IDEA</text>
+
+  <!-- LSP4IJ box -->
+  <rect x="40" y="60" width="300" height="130" rx="6" fill="#e8f4f8" stroke="#91d5e8" stroke-width="1.2"/>
+  <text x="190" y="82" text-anchor="middle" font-size="13" font-weight="600" fill="#2171a5">LSP4IJ Framework</text>
+  <text x="190" y="105" text-anchor="middle" font-size="11" fill="#555">Protocol handling, lifecycle,</text>
+  <text x="190" y="120" text-anchor="middle" font-size="11" fill="#555">reconnection, feature routing</text>
+  <rect x="60" y="135" width="120" height="38" rx="4" fill="white" stroke="#91d5e8"/>
+  <text x="120" y="159" text-anchor="middle" font-size="11" fill="#333">LanguageServer</text>
+  <text x="120" y="150" text-anchor="middle" font-size="11" fill="#333">Manager</text>
+  <rect x="200" y="135" width="120" height="38" rx="4" fill="white" stroke="#91d5e8"/>
+  <text x="260" y="159" text-anchor="middle" font-size="11" fill="#333">Feature</text>
+  <text x="260" y="150" text-anchor="middle" font-size="11" fill="#333">Routing</text>
+
+  <!-- MVEL3 Plugin box -->
+  <rect x="380" y="60" width="300" height="230" rx="6" fill="#f0e8f8" stroke="#b291e8" stroke-width="1.2"/>
+  <text x="530" y="82" text-anchor="middle" font-size="13" font-weight="600" fill="#6b3fa0">MVEL3 Plugin</text>
+
+  <rect x="400" y="95" width="130" height="30" rx="4" fill="white" stroke="#b291e8"/>
+  <text x="465" y="115" text-anchor="middle" font-size="11" fill="#333">LanguageServerFactory</text>
+
+  <rect x="545" y="95" width="120" height="30" rx="4" fill="white" stroke="#b291e8"/>
+  <text x="605" y="115" text-anchor="middle" font-size="11" fill="#333">LanguageClient</text>
+
+  <rect x="400" y="140" width="130" height="30" rx="4" fill="white" stroke="#b291e8"/>
+  <text x="465" y="160" text-anchor="middle" font-size="11" fill="#333">CommandServer</text>
+  <text x="465" y="160" text-anchor="middle" font-size="11" fill="#333">ServerProvider</text>
+
+  <rect x="545" y="140" width="120" height="30" rx="4" fill="white" stroke="#b291e8"/>
+  <text x="605" y="160" text-anchor="middle" font-size="11" fill="#333">SettingsState</text>
+
+  <rect x="400" y="185" width="130" height="30" rx="4" fill="white" stroke="#b291e8"/>
+  <text x="465" y="205" text-anchor="middle" font-size="11" fill="#333">JavaResolver</text>
+
+  <rect x="545" y="185" width="120" height="30" rx="4" fill="white" stroke="#b291e8"/>
+  <text x="605" y="205" text-anchor="middle" font-size="11" fill="#333">InitOptions</text>
+
+  <rect x="400" y="230" width="265" height="30" rx="4" fill="#fef3cd" stroke="#e8c36b"/>
+  <text x="532" y="250" text-anchor="middle" font-size="11" fill="#664d03">TextMate Grammar Bundle (.mvel)</text>
+
+  <rect x="400" y="268" width="265" height="16" rx="3" fill="#f0e8f8" stroke="none"/>
+  <text x="532" y="280" text-anchor="middle" font-size="10" fill="#6b3fa0">plugin.xml: server + fileNamePatternMapping</text>
+
+  <!-- LSP Server process -->
+  <rect x="40" y="310" width="300" height="80" rx="6" fill="#e8f8e8" stroke="#91e891" stroke-width="1.2"/>
+  <text x="190" y="332" text-anchor="middle" font-size="13" font-weight="600" fill="#217a21">LSP Server Process</text>
+  <text x="190" y="352" text-anchor="middle" font-size="11" fill="#555">mvel3-lsp-server-jar-with-dependencies.jar</text>
+  <text x="190" y="368" text-anchor="middle" font-size="11" fill="#555">java -jar (stdio)</text>
+
+  <!-- Arrows -->
+  <!-- Factory creates Provider -->
+  <line x1="465" y1="125" x2="465" y2="140" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- Provider uses JavaResolver -->
+  <line x1="465" y1="170" x2="465" y2="185" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- Client uses InitOptions -->
+  <line x1="605" y1="125" x2="605" y2="140" stroke="#555" stroke-width="1.2"/>
+  <line x1="605" y1="170" x2="605" y2="185" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- LSP4IJ to Plugin -->
+  <line x1="340" y1="130" x2="400" y2="110" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- Provider launches Server -->
+  <line x1="465" y1="215" x2="300" y2="310" stroke="#555" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrow)"/>
+  <text x="400" y="270" font-size="10" fill="#888" transform="rotate(-25, 400, 270)">java -jar</text>
+  <!-- LSP4IJ talks to Server -->
+  <line x1="190" y1="190" x2="190" y2="310" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="200" y="255" font-size="10" fill="#888">LSP (stdio)</text>
+</svg>

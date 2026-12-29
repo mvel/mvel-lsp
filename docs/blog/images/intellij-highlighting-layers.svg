@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220" font-family="system-ui, -apple-system, sans-serif" font-size="12">
+  <!-- Timeline -->
+  <line x1="50" y1="110" x2="550" y2="110" stroke="#ccc" stroke-width="2"/>
+
+  <!-- File opened marker -->
+  <circle cx="80" cy="110" r="5" fill="#333"/>
+  <text x="80" y="95" text-anchor="middle" font-size="11" fill="#333" font-weight="500">File opened</text>
+
+  <!-- Server ready marker -->
+  <circle cx="350" cy="110" r="5" fill="#333"/>
+  <text x="350" y="95" text-anchor="middle" font-size="11" fill="#333" font-weight="500">Server ready</text>
+
+  <!-- TextMate layer -->
+  <rect x="80" y="130" width="470" height="30" rx="4" fill="#fef3cd" stroke="#e8c36b"/>
+  <text x="315" y="150" text-anchor="middle" font-size="11" fill="#664d03">TextMate Grammar — instant keywords, strings, comments</text>
+
+  <!-- Semantic tokens layer -->
+  <rect x="350" y="170" width="200" height="30" rx="4" fill="#c8e6c9" stroke="#66bb6a"/>
+  <text x="450" y="190" text-anchor="middle" font-size="11" fill="#1b5e20">Semantic Tokens — type-aware coloring</text>
+
+  <!-- No highlighting zone -->
+  <rect x="80" y="35" width="270" height="45" rx="4" fill="#ffebee" stroke="#ef9a9a" stroke-dasharray="4,2"/>
+  <text x="215" y="55" text-anchor="middle" font-size="11" fill="#c62828" font-weight="500">Without TextMate:</text>
+  <text x="215" y="70" text-anchor="middle" font-size="11" fill="#c62828">plain text until server starts</text>
+
+  <!-- Labels -->
+  <text x="30" y="148" font-size="10" fill="#888" text-anchor="end">Layer 1</text>
+  <text x="30" y="188" font-size="10" fill="#888" text-anchor="end">Layer 2</text>
+
+  <!-- Time arrow -->
+  <text x="550" y="108" font-size="10" fill="#888">time →</text>
+</svg>
