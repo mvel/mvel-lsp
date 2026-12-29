@@ -66,6 +66,7 @@ public final class TypeErrors {
     private boolean aboutTheFlow;
     private boolean supertypeUnknown;
     private final List<Found> found = new ArrayList<>();
+    private final List<int[]> unknownNameRanges = new ArrayList<>();
 
     private record Found(int start, int end, String message, String code, boolean aboutTheFlow) {
     }
@@ -242,6 +243,7 @@ public final class TypeErrors {
                 StatementPlace statement = java.statementAt(problem.position());
                 if (statement != null && !isAnAccessorNotUsed(problem)) {
                     notUnderstood.add(statement.statement());
+                    unknownNameRanges.add(new int[]{problem.start(), problem.end()});
                 }
             }
         }
@@ -450,6 +452,9 @@ public final class TypeErrors {
     }
 
     private void other(Problem problem) {
+        if (unknownNameRanges.stream().anyMatch(range -> problem.start() <= range[0] && range[1] <= problem.end())) {
+            return;
+        }
         aboutTheFlow = JavaMessages.isAboutTheFlow(problem.code());
         otherThanAName(problem);
         aboutTheFlow = false;
