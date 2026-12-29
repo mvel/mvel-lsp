@@ -84,6 +84,7 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         initializeResult.getCapabilities().setCompletionProvider(completionOptions);
         initializeResult.getCapabilities().setHoverProvider(true);
         initializeResult.getCapabilities().setDefinitionProvider(true);
+        initializeResult.getCapabilities().setTypeDefinitionProvider(true);
         initializeResult.getCapabilities().setReferencesProvider(true);
         initializeResult.getCapabilities().setDocumentHighlightProvider(true);
         initializeResult.getCapabilities().setDocumentSymbolProvider(true);

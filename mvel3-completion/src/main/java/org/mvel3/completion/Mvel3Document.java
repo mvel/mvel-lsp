@@ -128,6 +128,28 @@ public final class Mvel3Document {
         });
     }
 
+    public Optional<Location> typeDefinition(Position position, String uri) {
+        return ask(tree -> {
+            Integer offset  = nameAt(tree, positions.offsetOf(position));
+            Element element = offset == null ? null : elementAt(tree, offset).orElse(null);
+            if (element == null) {
+                return Optional.empty();
+            }
+            if (element.kind() == Element.Kind.TYPE) {
+                return definition(position, uri);
+            }
+            Member member = element.member();
+            if (member != null) {
+                Member        typeMember    = new Member(member.type(), null, null);
+                Documentation documentation = new Documentation(project);
+                return documentation.declarationOf(typeMember)
+                                    .flatMap(found -> Sources.locationOf(found, member.type()));
+            }
+            return Optional.empty();
+        });
+    }
+
+
     /**
      * All places in this document where the same thing is named as at a position.
      *

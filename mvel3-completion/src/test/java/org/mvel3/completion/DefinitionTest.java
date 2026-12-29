@@ -1,5 +1,12 @@
 package org.mvel3.completion;
 
+import org.eclipse.lsp4j.Location;
+import org.eclipse.lsp4j.Range;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -7,13 +14,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
-
-import org.eclipse.lsp4j.Location;
-import org.eclipse.lsp4j.Range;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assumptions.assumeThat;
@@ -68,6 +68,43 @@ class DefinitionTest {
         assertThat(location.getUri()).isEqualTo(URI_OF_DOCUMENT);
         assertThat(location.getRange()).isEqualTo(new Positions(text.replace(CARET, "")).range(start, end));
     }
+// ---- type definition: navigates to the TYPE of a variable, not its declaration ----------------
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "class [C] { void m() { C<caret> other; } }",
+    })
+    void typeDefinition_onType_goesToTypeDeclaration(String marked) {
+        String withCaret    = marked.replaceAll("\\[(?=[A-Za-z])", "<<").replaceAll("(?<=[A-Za-z])]", ">>");
+        String withoutCaret = withCaret.replace(CARET, "");
+        int    start        = withoutCaret.indexOf("<<");
+        int    end          = withoutCaret.indexOf(">>") - 2;
+        String text         = withCaret.replace("<<", "").replace(">>", "");
+
+        String clean = text.replace(CARET, "");
+        Location location = new Mvel3Document(clean, ProjectClasses.NONE)
+                                    .typeDefinition(positionOf(clean, text.indexOf(CARET)), URI_OF_DOCUMENT).orElse(null);
+        assertThat(location).isNotNull();
+        assertThat(location.getUri()).isEqualTo(URI_OF_DOCUMENT);
+        assertThat(location.getRange()).isEqualTo(new Positions(clean).range(start, end));
+    }
+
+    @Test
+    void typeDefinition_onField_goesToDeclaringType() throws IOException {
+        Path file = folder.resolve("org/pharmacy/Dose.java");
+        Files.createDirectories(file.getParent());
+        String source = "package org.pharmacy;\npublic class Dose {\n  public int amount;\n}\n";
+        Files.writeString(file, source);
+        ProjectClasses project = new ProjectClasses(List.of(folder), List.of());
+
+        String text  = "import org.pharmacy.Dose; class C { void m(Dose dose) { dose.amou<caret>nt; } }";
+        String clean = text.replace(CARET, "");
+        Location location = new Mvel3Document(clean, project)
+                                    .typeDefinition(positionOf(clean, text.indexOf(CARET)), URI_OF_DOCUMENT).orElse(null);
+        assertThat(location).isNotNull();
+        assertThat(location.getRange().getStart().getLine()).isEqualTo(1);
+    }
+
 
     @Test
     void inASourceOfTheProject() throws IOException {

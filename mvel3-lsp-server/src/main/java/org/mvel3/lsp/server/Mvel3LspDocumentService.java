@@ -20,6 +20,7 @@ import org.eclipse.lsp4j.DocumentSymbol;
 import org.eclipse.lsp4j.DocumentSymbolParams;
 import org.eclipse.lsp4j.FoldingRange;
 import org.eclipse.lsp4j.FoldingRangeRequestParams;
+import org.eclipse.lsp4j.TypeDefinitionParams;
 import org.eclipse.lsp4j.Hover;
 import org.eclipse.lsp4j.HoverParams;
 import org.eclipse.lsp4j.InsertTextFormat;
@@ -151,6 +152,15 @@ public class Mvel3LspDocumentService implements TextDocumentService {
         String uri = params.getTextDocument().getUri();
         return ask(params, document -> Either.forLeft(document.definition(params.getPosition(), uri).stream().toList()));
     }
+
+    @Override
+    public CompletableFuture<Either<List<? extends Location>, List<? extends LocationLink>>> typeDefinition(TypeDefinitionParams params) {
+        String uri = params.getTextDocument().getUri();
+        return ask(params, document -> document.typeDefinition(params.getPosition(), uri)
+                                               .map(loc -> Either.<List<? extends Location>, List<? extends LocationLink>>forLeft(List.of(loc)))
+                                               .orElse(Either.forLeft(List.of())));
+    }
+
 
     /** The uses in the same document; other documents are not searched. */
     @Override
