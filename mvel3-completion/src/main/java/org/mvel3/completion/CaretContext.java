@@ -1,16 +1,16 @@
 package org.mvel3.completion;
 
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.Token;
+import org.mvel3.parser.antlr4.Mvel3Lexer;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-
-import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.CommonTokenStream;
-import org.antlr.v4.runtime.Token;
-import org.mvel3.parser.antlr4.Mvel3Lexer;
 
 /**
  * What the tokens around the caret say about the place where the user is typing.
@@ -491,16 +491,18 @@ final class CaretContext {
     record OOPath(int rootEndOffset, List<String> steps, boolean stepsAreKnown) {
     }
 
-    /** The OOPath that the caret continues. Call only when {@link #trigger()} is {@link Trigger#OOPATH_STEP}. */
+    /**
+     * The OOPath that the caret continues. Call only when {@link #trigger()} is {@link Trigger#OOPATH_STEP}.
+     */
     OOPath ooPath() {
-        int last = before.size() - 1;
-        int start = before.get(last).getType() == Mvel3Lexer.PATH_NAV ? last : ooPathStart(last);
-        List<String> steps = new ArrayList<>();
-        boolean known = true;
-        boolean expectName = true;
+        int          last       = before.size() - 1;
+        int          start      = before.get(last).getType() == Mvel3Lexer.PATH_NAV ? last : ooPathStart(last);
+        List<String> steps      = new ArrayList<>();
+        boolean      known      = true;
+        boolean      expectName = true;
         for (int i = start + 1; i <= last; i++) {
             Token token = before.get(i);
-            int type = token.getType();
+            int   type  = token.getType();
             if (type == Mvel3Lexer.DIV) {
                 expectName = true;
             } else if (type == Mvel3Lexer.LBRACK) {
@@ -508,8 +510,24 @@ final class CaretContext {
             } else if (expectName && Tokens.isName(type)) {
                 steps.add(token.getText());
                 expectName = false;
+            } else if (!expectName && (type == Mvel3Lexer.ADD || type == Mvel3Lexer.QUESTION || type == Mvel3Lexer.MUL)) {
+                // quantifier after step name: +, ?, * — cardinality, not type
+            } else if (!expectName && type == Mvel3Lexer.LBRACE) {
+                i = matchingClose(i, last); // range quantifier {n,m}
+            } else if (expectName && type == Mvel3Lexer.LT) {
+                // selection step <Type> — narrows type, does not navigate a property
+                for (int j = i + 1; j <= last; j++) {
+                    if (before.get(j).getType() == Mvel3Lexer.GT) {
+                        i = j;
+                        break;
+                    }
+                }
+                expectName = false;
+            } else if (type == Mvel3Lexer.LPAREN) {
+                i     = matchingClose(i, last); // group (alternation) — too complex to resolve
+                known = false;
             } else {
-                known = false; // a wildcard, a quantifier, a selection or a group
+                known = false;
             }
         }
         return new OOPath(offsetOf(before.get(start).getStartIndex()), steps, known);

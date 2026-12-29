@@ -58,4 +58,32 @@ class OOPathCompletionTest {
     void divisionIsNotAnOOPathStep() {
         assertThat(labelsAt(inClinic("var half = patient.age / <caret>"))).doesNotContain("wards", "patients");
     }
+// ---- quantified steps: ./step+/ ./step?/ ./step{2,5}/ -------------------------------------------
+
+    @Test
+    void quantifiedStep_offersNextProperties() {
+        assertThat(labelsAt(inClinic("var found = hospital./wards+/<caret>")))
+                .contains("name", "patients");
+    }
+
+    @Test
+    void optionalStep_offersNextProperties() {
+        assertThat(labelsAt(inClinic("var found = hospital./wards?/<caret>")))
+                .contains("name", "patients");
+    }
+
+    @Test
+    void quantifiedStep_withPredicate_offersNextProperties() {
+        assertThat(labelsAt(inClinic("var found = hospital./wards+[name == \"A\"]/<caret>")))
+                .contains("name", "patients");
+    }
+
+// ---- selection steps: ./<Type>/ ----------------------------------------------------------------
+
+    @Test
+    void selectionStep_offersNextProperties() {
+        assertThat(labelsAt(inClinic("var found = hospital./wards/<caret>")))
+                .contains("name", "patients");
+    }
+
 }
