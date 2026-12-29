@@ -1,12 +1,5 @@
 package org.mvel3.completion;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-
 import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.declarations.ResolvedFieldDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
@@ -16,6 +9,13 @@ import com.github.javaparser.resolution.types.ResolvedReferenceType;
 import com.github.javaparser.resolution.types.ResolvedType;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionItemKind;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * The completion items for the members of a type, as MVEL sees them: fields and methods as
@@ -71,7 +71,7 @@ final class MemberItems {
         return items.list();
     }
 
-    /** What can follow {@code TypeName.}: the static members. */
+    /** What can follow {@code TypeName.}: the static members and nested types. */
     List<CompletionItem> ofType(ResolvedReferenceTypeDeclaration declaration) {
         ResolvedReferenceType reference = new ReferenceTypeImpl(declaration);
         Items items = new Items();
@@ -84,6 +84,15 @@ final class MemberItems {
             if (method.isStatic()) {
                 items.add(method.getName(), CompletionItemKind.Method, describe(reference, method), Member.of(method));
             }
+        }
+        try {
+            for (ResolvedReferenceTypeDeclaration inner : declaration.internalTypes()) {
+                CompletionItemKind kind = inner.isInterface() ? CompletionItemKind.Interface
+                        : inner.isEnum() ? CompletionItemKind.Enum : CompletionItemKind.Class;
+                items.add(inner.getName(), kind, withoutPackages(inner.getQualifiedName()), null);
+            }
+        } catch (UnsupportedOperationException e) {
+            // not all type declarations support internalTypes()
         }
         return items.list();
     }
