@@ -26,6 +26,7 @@ public final class ProjectClasses {
     private final List<Path> sourceRoots;
     private final List<Path> classPath;
     private final boolean complete;
+    private final TypeSolver mvelTypes;
     private TypeSolver typeSolver;
     private Sources sources;
     private TypeIndex typeIndex;
@@ -42,9 +43,14 @@ public final class ProjectClasses {
      * @param complete whether these are all; if not, a type that is not found may still exist
      */
     public ProjectClasses(List<Path> sourceRoots, List<Path> classPath, boolean complete) {
+        this(sourceRoots, classPath, complete, null);
+    }
+
+    public ProjectClasses(List<Path> sourceRoots, List<Path> classPath, boolean complete, TypeSolver mvelTypes) {
         this.complete = complete;
         this.sourceRoots = List.copyOf(sourceRoots);
         this.classPath = List.copyOf(classPath);
+        this.mvelTypes = mvelTypes;
     }
 
     public List<Path> sourceRoots() {
@@ -88,6 +94,9 @@ public final class ProjectClasses {
             if (Files.isDirectory(root)) {
                 combined.add(new JavaParserTypeSolver(root, configuration));
             }
+        }
+        if (mvelTypes != null) {
+            combined.add(mvelTypes);
         }
         List<Path> existing = classPath.stream().filter(Files::exists).toList();
         ClassFileTypeSolver classFiles = existing.isEmpty() ? null : new ClassFileTypeSolver(existing);

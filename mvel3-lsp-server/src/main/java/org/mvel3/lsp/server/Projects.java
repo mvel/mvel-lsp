@@ -61,6 +61,7 @@ final class Projects {
 
     private final ClassPathLookup buildTool;
     private final Consumer<String> log;
+    private final com.github.javaparser.resolution.TypeSolver mvelTypes;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "mvel-class-path");
         thread.setDaemon(true);
@@ -79,8 +80,13 @@ final class Projects {
      * @param log receives what the user may want to know about the search for classes
      */
     Projects(ClassPathLookup buildTool, Consumer<String> log) {
+        this(buildTool, log, null);
+    }
+
+    Projects(ClassPathLookup buildTool, Consumer<String> log, com.github.javaparser.resolution.TypeSolver mvelTypes) {
         this.buildTool = buildTool;
         this.log = log;
+        this.mvelTypes = mvelTypes;
     }
 
     /** @param listener is told when the classes of a document may be others than before */
@@ -171,7 +177,7 @@ final class Projects {
             }
         }
         libraries.ifPresent(classPath::addAll);
-        return new ProjectClasses(List.copyOf(sources), List.copyOf(classPath), libraries.isPresent());
+        return new ProjectClasses(List.copyOf(sources), List.copyOf(classPath), libraries.isPresent(), mvelTypes);
     }
 
     /** The paths that an entry of the settings stands for, in the workspace folder that has it. */

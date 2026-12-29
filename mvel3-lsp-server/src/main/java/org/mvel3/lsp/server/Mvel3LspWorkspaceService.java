@@ -33,10 +33,12 @@ public class Mvel3LspWorkspaceService implements WorkspaceService {
 
     private final Projects projects;
     private final Mvel3LspDocumentService textService;
+    private final MvelWorkspaceIndex workspaceIndex;
 
-    Mvel3LspWorkspaceService(Projects projects, Mvel3LspDocumentService textService) {
+    Mvel3LspWorkspaceService(Projects projects, Mvel3LspDocumentService textService, MvelWorkspaceIndex workspaceIndex) {
         this.projects = projects;
         this.textService = textService;
+        this.workspaceIndex = workspaceIndex;
     }
 
     @Override
@@ -46,7 +48,10 @@ public class Mvel3LspWorkspaceService implements WorkspaceService {
 
     @Override
     public void didChangeWatchedFiles(DidChangeWatchedFilesParams params) {
-        params.getChanges().forEach(change -> projects.fileChanged(change.getUri()));
+        params.getChanges().forEach(change -> {
+            projects.fileChanged(change.getUri());
+            workspaceIndex.fileChanged(change.getUri());
+        });
     }
 
     @Override

@@ -42,18 +42,24 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
     private final Mvel3LspDocumentService textService;
     private final WorkspaceService workspaceService;
     private final Projects projects;
+    private final MvelWorkspaceIndex workspaceIndex;
 
     private LanguageClient client;
 
     public Mvel3LspServer() {
+        workspaceIndex = new MvelWorkspaceIndex();
         textService = new Mvel3LspDocumentService(this);
-        projects = new Projects(new BuildToolClassPath(), this::log);
+        projects = new Projects(new BuildToolClassPath(), this::log, workspaceIndex.typeSolver());
         projects.onChange(textService::classesChanged);
-        workspaceService = new Mvel3LspWorkspaceService(projects, textService);
+        workspaceService = new Mvel3LspWorkspaceService(projects, textService, workspaceIndex);
     }
 
     Projects getProjects() {
         return projects;
+    }
+
+    MvelWorkspaceIndex getWorkspaceIndex() {
+        return workspaceIndex;
     }
 
     /** Writes to the output channel that the editor has for this server. */
@@ -111,8 +117,10 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         textService.setSnippetsSupported(supportsSnippets(params.getCapabilities()));
         projects.setSettings(Mvel3LspWorkspaceService.settings(params.getInitializationOptions()));
         if (params.getWorkspaceFolders() != null) {
-            projects.setWorkspaceFolders(params.getWorkspaceFolders().stream()
-                    .map(folder -> Projects.toPath(folder.getUri())).filter(Objects::nonNull).toList());
+            List<java.nio.file.Path> folders = params.getWorkspaceFolders().stream()
+                    .map(folder -> Projects.toPath(folder.getUri())).filter(Objects::nonNull).toList();
+            projects.setWorkspaceFolders(folders);
+            workspaceIndex.scan(folders);
         }
         return CompletableFuture.supplyAsync(() -> initializeResult);
     }
