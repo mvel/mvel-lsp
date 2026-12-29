@@ -90,6 +90,7 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         initializeResult.getCapabilities().setCodeActionProvider(new CodeActionOptions(List.of(CodeActionKind.QuickFix)));
         initializeResult.getCapabilities().setRenameProvider(new RenameOptions(true));
         initializeResult.getCapabilities().setSignatureHelpProvider(new SignatureHelpOptions(List.of("(", ","), List.of(")")));
+        initializeResult.getCapabilities().setFoldingRangeProvider(true);
 
         WorkspaceFoldersOptions workspaceFolders = new WorkspaceFoldersOptions();
         workspaceFolders.setSupported(true);

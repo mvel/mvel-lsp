@@ -1,18 +1,5 @@
 package org.mvel3.completion;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -24,6 +11,7 @@ import com.github.javaparser.ast.expr.SimpleName;
 import org.antlr.v4.runtime.Token;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DocumentSymbol;
+import org.eclipse.lsp4j.FoldingRange;
 import org.eclipse.lsp4j.Hover;
 import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.MarkupContent;
@@ -35,6 +23,19 @@ import org.eclipse.lsp4j.TextEdit;
 import org.mvel3.completion.CaretContext.DocumentKind;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Answers questions about what is written in a document, one version of it: what a name
@@ -94,6 +95,11 @@ public final class Mvel3Document {
             return List.of();
         }
     }
+
+    public List<FoldingRange> foldingRanges() {
+        return FoldingRanges.of(text);
+    }
+
 
     /**
      * Where the thing is declared that the name at a position stands for.
