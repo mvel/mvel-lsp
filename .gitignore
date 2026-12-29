@@ -34,3 +34,9 @@ src/main/antlr4/org/mvel3/parser/antlr4/*.tokens
 client/.vscode-test/
 
 logs/.notes/
+.mvn/maven.config
+.mvn/slot-settings.xml
+.worktrees
+.worktrees/
+.claude
+.claude/
