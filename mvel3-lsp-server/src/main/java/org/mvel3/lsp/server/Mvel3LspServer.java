@@ -94,6 +94,7 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         initializeResult.getCapabilities().setFoldingRangeProvider(true);
         initializeResult.getCapabilities().setSelectionRangeProvider(true);
         initializeResult.getCapabilities().setWorkspaceSymbolProvider(true);
+        initializeResult.getCapabilities().setInlayHintProvider(true);
 
         WorkspaceFoldersOptions workspaceFolders = new WorkspaceFoldersOptions();
         workspaceFolders.setSupported(true);

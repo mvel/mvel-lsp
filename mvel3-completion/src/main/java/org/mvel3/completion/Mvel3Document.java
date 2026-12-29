@@ -13,13 +13,14 @@ import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DocumentSymbol;
 import org.eclipse.lsp4j.FoldingRange;
 import org.eclipse.lsp4j.Hover;
+import org.eclipse.lsp4j.InlayHint;
 import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.MarkupContent;
 import org.eclipse.lsp4j.MarkupKind;
 import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.PrepareRenameResult;
-import org.eclipse.lsp4j.SelectionRange;
 import org.eclipse.lsp4j.Range;
+import org.eclipse.lsp4j.SelectionRange;
 import org.eclipse.lsp4j.TextEdit;
 import org.mvel3.completion.CaretContext.DocumentKind;
 import org.slf4j.Logger;
@@ -103,6 +104,15 @@ public final class Mvel3Document {
 
     public List<SelectionRange> selectionRanges(List<Position> positions) {
         return SelectionRanges.at(text, positions);
+    }
+
+    public List<InlayHint> inlayHints(Range range) {
+        return ask(tree -> {
+            if (tree.unit == null) {
+                return Optional.of(List.<InlayHint>of());
+            }
+            return Optional.of(InlayHints.of(tree.unit, positions, project.typeSolver(), range));
+        }).orElse(List.of());
     }
 
 

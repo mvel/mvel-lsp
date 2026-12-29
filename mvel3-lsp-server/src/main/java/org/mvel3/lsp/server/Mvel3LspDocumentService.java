@@ -19,6 +19,8 @@ import org.eclipse.lsp4j.DocumentHighlightParams;
 import org.eclipse.lsp4j.DocumentSymbol;
 import org.eclipse.lsp4j.DocumentSymbolParams;
 import org.eclipse.lsp4j.FoldingRange;
+import org.eclipse.lsp4j.InlayHint;
+import org.eclipse.lsp4j.InlayHintParams;
 import org.eclipse.lsp4j.FoldingRangeRequestParams;
 import org.eclipse.lsp4j.Hover;
 import org.eclipse.lsp4j.HoverParams;
@@ -192,6 +194,12 @@ public class Mvel3LspDocumentService implements TextDocumentService {
     public CompletableFuture<List<SelectionRange>> selectionRange(SelectionRangeParams params) {
         return ask(params.getTextDocument().getUri(), document -> document.selectionRanges(params.getPositions()));
     }
+
+    @Override
+    public CompletableFuture<List<InlayHint>> inlayHint(InlayHintParams params) {
+        return ask(params.getTextDocument().getUri(), document -> document.inlayHints(params.getRange()));
+    }
+
 
     List<SymbolInformation> workspaceSymbols(String query) {
         List<SymbolInformation> result     = new ArrayList<>();
