@@ -1,9 +1,5 @@
 package org.mvel3.completion;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.expr.ArrayAccessExpr;
@@ -29,8 +25,15 @@ import org.mvel3.parser.ast.expr.FromEndExpr;
 import org.mvel3.parser.ast.expr.HashTagExpr;
 import org.mvel3.parser.ast.expr.ListCreationLiteralExpression;
 import org.mvel3.parser.ast.expr.MapCreationLiteralExpression;
+import org.mvel3.parser.ast.expr.InfixOperatorExpr;
 import org.mvel3.parser.ast.expr.RangeExpr;
 import org.mvel3.parser.ast.expr.TupleExpr;
+import org.mvel3.operator.OperatorDescriptor;
+import org.mvel3.operator.OperatorRegistry;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Types of MVEL expressions, for completion.
@@ -86,8 +89,34 @@ final class CompletionTypeExtractor extends MvelTypeExtractor {
                 return type.orElseGet(this::quantity);
             }
         }
+        if (node instanceof InfixOperatorExpr infix) {
+            return infixOperatorType(infix);
+        }
         return super.visitExtensionNode(node, solveLambdas);
     }
+
+    private ResolvedType infixOperatorType(InfixOperatorExpr infix) {
+        String             name     = infix.getOperator().getIdentifier();
+        OperatorRegistry   registry = KnownOperators.registry();
+        OperatorDescriptor desc     = infix.isImperfect() ? registry.getImperfect(name) : registry.get(name);
+        if (desc != null) {
+            Class<?> returnType = desc.method().getReturnType();
+            if (returnType == boolean.class) {
+                return ResolvedPrimitiveType.BOOLEAN;
+            }
+            if (returnType == float.class) {
+                return ResolvedPrimitiveType.FLOAT;
+            }
+            if (returnType == double.class) {
+                return ResolvedPrimitiveType.DOUBLE;
+            }
+            if (returnType == int.class) {
+                return ResolvedPrimitiveType.INT;
+            }
+        }
+        return ResolvedPrimitiveType.BOOLEAN;
+    }
+
 
     /**
      * MVEL makes the call {@code km("10")} of {@code 10km} and of {@code 10#km}, so the type is
