@@ -115,6 +115,11 @@ public final class Mvel3Document {
         }).orElse(List.of());
     }
 
+    public org.eclipse.lsp4j.SemanticTokens semanticTokensFull() {
+        List<Integer> data = SemanticTokens.encode(text);
+        return new org.eclipse.lsp4j.SemanticTokens(data);
+    }
+
 
     /**
      * Where the thing is declared that the name at a position stands for.

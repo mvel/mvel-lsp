@@ -17,6 +17,7 @@ import org.eclipse.lsp4j.InitializedParams;
 import org.eclipse.lsp4j.MessageParams;
 import org.eclipse.lsp4j.MessageType;
 import org.eclipse.lsp4j.RenameOptions;
+import org.eclipse.lsp4j.SemanticTokensWithRegistrationOptions;
 import org.eclipse.lsp4j.ServerCapabilities;
 import org.eclipse.lsp4j.SignatureHelpOptions;
 import org.eclipse.lsp4j.TextDocumentClientCapabilities;
@@ -95,6 +96,10 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         initializeResult.getCapabilities().setSelectionRangeProvider(true);
         initializeResult.getCapabilities().setWorkspaceSymbolProvider(true);
         initializeResult.getCapabilities().setInlayHintProvider(true);
+        SemanticTokensWithRegistrationOptions semanticTokensOptions = new SemanticTokensWithRegistrationOptions(
+                org.mvel3.completion.SemanticTokens.LEGEND);
+        semanticTokensOptions.setFull(true);
+        initializeResult.getCapabilities().setSemanticTokensProvider(semanticTokensOptions);
 
         WorkspaceFoldersOptions workspaceFolders = new WorkspaceFoldersOptions();
         workspaceFolders.setSupported(true);
