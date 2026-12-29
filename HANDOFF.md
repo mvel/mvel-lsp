@@ -2,9 +2,15 @@
 
 ## Current State (2026-12-29)
 
-Both repos clean, on main, fully pushed to origin. No feature branches.
+Branch `fix/33-unknown-name-followon-errors` has 3 commits ahead of main, all pushed. mvel core repo unchanged.
 
-### What landed (12 commits across 2 sessions)
+### What landed this session (3 commits on branch)
+
+- `b476d35` — Fix: suppress follow-on type errors from unknown names (#33)
+- `9542fce` — Feat: document formatting and range formatting (#20)
+- `077bc1e` — Feat: thread safety and concurrent request tests (#29)
+
+### What landed previously (12 commits on main, across 2 prior sessions)
 
 **mvel core:**
 - `ee969bf2` — ParametersConverter NPE fix (#10)
@@ -21,42 +27,43 @@ Both repos clean, on main, fully pushed to origin. No feature branches.
 - `1b64b24` — Inlay hints for var type inference (#24)
 - `12a5c65` — Semantic tokens — lexer-based (#22)
 
-Test count: 888 → 929. All GitHub issues for landed work are closed.
+Test count: 888 → 1049 (965 completion + 84 server). All green.
 
-### Server capabilities added
+### Server capabilities added (cumulative)
 
-foldingRange, selectionRange, typeDefinition, workspaceSymbol, inlayHint, semanticTokensFull
+foldingRange, selectionRange, typeDefinition, workspaceSymbol, inlayHint, semanticTokensFull, documentFormattingProvider, documentRangeFormattingProvider
 
-### Implementation notes
+### Implementation notes (this session)
 
-- Semantic tokens are lexer-based (keywords, strings, numbers, operators, comments). Full identifier classification (variable vs type vs method) is a follow-up.
-- Inlay hints resolve var types via the existing SemanticAnalyzer/JavaParserFacade pipeline.
-- Workspace symbols flatten DocumentSymbol trees into SymbolInformation with container names.
-- Type definition navigates to the declaring type of a field or method. For local variables, falls back to empty (no value-type resolution yet).
-- `Mvel3LspWorkspaceService` now takes a reference to `Mvel3LspDocumentService` for workspace symbol search.
+- **#33 fix:** When a name in an expression can't be resolved (e.g. `var x = [pateint, 1]`), the Java compiler also reports type inference errors about the containing expression. These are suppressed by tracking generated-Java ranges of unknown names and filtering non-name errors whose range contains one. 3-line change in `TypeErrors.java`.
+
+- **#20 formatting:** Token-stream formatter in `Formatting.java` using `Mvel3Lexer`. Normalizes indentation (configurable tab size / spaces vs tabs), spacing around operators/keywords, brace placement, newlines after statements. Handles MVEL-specific constructs: modify blocks, null-safe/non-null access, elvis, type cast hash, list literals, lambdas. `formatRange` delegates to full format (V1 — range hint ignored). Wired via `Mvel3Document.format()` / `formatRange()` → `Mvel3LspDocumentService.formatting()` / `rangeFormatting()`.
+
+- **#29 thread safety:** 18 tests in `ThreadSafetyTest.java` covering concurrent hover/completion on same document, document changes during analysis, concurrent requests across documents, mixed operations under load, open/close lifecycle, rapid-fire changes, and deadlock detection. All pass — `SemanticAnalyzer.exclusively()` serialization and `ConcurrentHashMap` state management hold up. No races found.
+
+## Branch state
+
+The branch `fix/33-unknown-name-followon-errors` needs to be merged to main. It contains work for 3 issues (#33, #20, #29). The branch name reflects the first issue but covers all three.
 
 ## Remaining work
 
-Queue: `.notes/.plan` (8 items)
+Queue: `.notes/.plan` (5 items remaining)
 Plan: `~/claude/mvel/plans/2026-12-29-lsp-parity-and-testing.md`
 
-| Order | # | Title | Scale | Cplx | Phase |
+| Order | # | Title | Scale | Cplx | Notes |
 |-------|---|-------|-------|------|-------|
-| 1 | 33 | TypeErrorsTest.unknownName failure | S | Low | Bug |
-| 2 | 20 | Formatting | M | Med | Phase 2 — Conformance |
-| 3 | 29 | Thread safety tests (P0) | M | Med | Phase 4 — Testing |
-| 4 | 16 | Cross-file type resolution | L | High | Phase 1 — Parity |
-| 5 | 28 | IntelliJ plugin via LSP4IJ | M | Med | Phase 3 — Plugins |
-| 6 | 32 | Performance benchmarks | S | Med | Phase 4 — Testing |
-| 7 | 30 | Robustness tests | M | Med | Phase 4 — Testing |
-| 8 | 31 | E2E developer flow tests | M | Med | Phase 4 — Testing |
+| 1 | 16 | Cross-file type resolution | L | High | Needs design first |
+| 2 | 28 | IntelliJ plugin via LSP4IJ | M | Med | — |
+| 3 | 32 | Performance benchmarks | S | Med | — |
+| 4 | 30 | Robustness tests | M | Med | — |
+| 5 | 31 | E2E developer flow tests | M | Med | — |
 
-#6 (Code Completion Redesign) is an aspirational tracking issue — not actionable yet.
+#6 (Code Completion Redesign) assigned to baldimir — separate track.
 
 ## Key context
 
-- All work was done directly on main (no feature branches)
-- IntelliJ workspace for `/Users/mdproctor/claude/mvel/mvel-lsp` opened via `ide_open_project`
-- The `mvel` repo at `/Users/mdproctor/dev/mvel` has a separate IntelliJ workspace with mvel-lsp
-- Pre-existing failure: `TypeErrorsTest.unknownName` (#33) — not caused by our changes
+- Branch work done on `fix/33-unknown-name-followon-errors`, not main
+- IntelliJ workspace for mvel-lsp may need reopening (lifecycle manager closed it during this session)
+- The `mvel` repo at `/Users/mdproctor/dev/mvel` has a separate IntelliJ workspace
 - Performance targets: <100ms completion, <300ms diagnostics
+- #16 (cross-file) is the next substantial feature work and needs brainstorming before implementation
