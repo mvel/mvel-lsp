@@ -15,6 +15,19 @@
     <depends>org.jetbrains.plugins.textmate</depends>
 
     <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+        <server id="org.mvel.intellij.mvel3Server"
+                name="MVEL3"
+                icon="/icons/mvel.svg"
+                factoryClass="org.mvel.intellij.Mvel3LanguageServerFactory">
+            <description><![CDATA[
+                MVEL3 language server providing completion, hover,
+                diagnostics, rename, and more for .mvel files.
+            ]]></description>
+        </server>
+
+        <fileNamePatternMapping patterns="*.mvel"
+                                serverId="org.mvel.intellij.mvel3Server"
+                                languageId="mvel3"/>
     </extensions>
 
     <extensions defaultExtensionNs="com.intellij">
