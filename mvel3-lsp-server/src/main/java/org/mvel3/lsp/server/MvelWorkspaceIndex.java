@@ -209,8 +209,9 @@ public class MvelWorkspaceIndex {
         for (TypeDeclaration<?> type : ast.getTypes()) {
             for (BodyDeclaration<?> member : type.getMembers()) {
                 if (member instanceof MethodDeclaration method) {
-                    String fqn = packageName.isEmpty() ? method.getNameAsString()
-                            : packageName + "." + method.getNameAsString();
+                    String typeFqn = packageName.isEmpty() ? type.getNameAsString()
+                            : packageName + "." + type.getNameAsString();
+                    String fqn = typeFqn + "." + method.getNameAsString();
                     Range range = rangeOf(method);
                     FileDeclaration decl = new FileDeclaration(FileDeclaration.Kind.FUNCTION,
                             method.getNameAsString(), fqn, uri, range);
@@ -223,9 +224,10 @@ public class MvelWorkspaceIndex {
         for (TypeDeclaration<?> type : ast.getTypes()) {
             for (BodyDeclaration<?> member : type.getMembers()) {
                 if (member instanceof FieldDeclaration field) {
+                    String typeFqn = packageName.isEmpty() ? type.getNameAsString()
+                            : packageName + "." + type.getNameAsString();
                     for (VariableDeclarator var : field.getVariables()) {
-                        String fqn = packageName.isEmpty() ? var.getNameAsString()
-                                : packageName + "." + var.getNameAsString();
+                        String fqn = typeFqn + "." + var.getNameAsString();
                         Range range = rangeOf(var);
                         FileDeclaration decl = new FileDeclaration(FileDeclaration.Kind.VARIABLE,
                                 var.getNameAsString(), fqn, uri, range);

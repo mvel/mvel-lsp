@@ -54,7 +54,7 @@ class MvelWorkspaceIndexTest {
         writeMvel("org/pharmacy/Utils.mvel",
                 "package org.pharmacy;\nclass Utils { static String formatDose(int amount) { return \"\" + amount; } }");
         index.scan(List.of(workspace));
-        Optional<FileDeclaration> found = index.declaration("org.pharmacy.formatDose");
+        Optional<FileDeclaration> found = index.declaration("org.pharmacy.Utils.formatDose");
         assertThat(found).isPresent();
         assertThat(found.get().kind()).isEqualTo(FileDeclaration.Kind.FUNCTION);
         assertThat(found.get().name()).isEqualTo("formatDose");
@@ -65,7 +65,7 @@ class MvelWorkspaceIndexTest {
         writeMvel("org/pharmacy/Defaults.mvel",
                 "package org.pharmacy;\nclass Defaults { static int defaultDose = 100; }");
         index.scan(List.of(workspace));
-        Optional<FileDeclaration> found = index.declaration("org.pharmacy.defaultDose");
+        Optional<FileDeclaration> found = index.declaration("org.pharmacy.Defaults.defaultDose");
         assertThat(found).isPresent();
         assertThat(found.get().kind()).isEqualTo(FileDeclaration.Kind.VARIABLE);
     }
