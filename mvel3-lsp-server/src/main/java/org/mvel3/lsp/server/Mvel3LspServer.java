@@ -48,7 +48,7 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         textService = new Mvel3LspDocumentService(this);
         projects = new Projects(new BuildToolClassPath(), this::log);
         projects.onChange(textService::classesChanged);
-        workspaceService = new Mvel3LspWorkspaceService(projects);
+        workspaceService = new Mvel3LspWorkspaceService(projects, textService);
     }
 
     Projects getProjects() {
@@ -93,6 +93,7 @@ public class Mvel3LspServer implements LanguageServer, LanguageClientAware {
         initializeResult.getCapabilities().setSignatureHelpProvider(new SignatureHelpOptions(List.of("(", ","), List.of(")")));
         initializeResult.getCapabilities().setFoldingRangeProvider(true);
         initializeResult.getCapabilities().setSelectionRangeProvider(true);
+        initializeResult.getCapabilities().setWorkspaceSymbolProvider(true);
 
         WorkspaceFoldersOptions workspaceFolders = new WorkspaceFoldersOptions();
         workspaceFolders.setSupported(true);

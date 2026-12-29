@@ -1,9 +1,5 @@
 package org.mvel3.lsp.server;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-
 import com.google.gson.JsonParser;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionParams;
@@ -19,9 +15,14 @@ import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TextDocumentItem;
 import org.eclipse.lsp4j.WorkspaceFolder;
 import org.eclipse.lsp4j.WorkspaceFoldersChangeEvent;
+import org.eclipse.lsp4j.WorkspaceSymbolParams;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mvel3.lsp.server.TestHelperMethods.getMvel3LspServerForDocument;
@@ -112,4 +113,34 @@ class WorkspaceServiceTest {
     void theBuildToolIsNotRun_unlessTheEditorSaysSo() {
         assertThat(Projects.Settings.DEFAULT.detect()).isFalse();
     }
+
+    @Test
+    void workspaceSymbols_findsClassesInOpenDocuments() {
+        Mvel3LspServer ls = TestHelperMethods.getMvel3LspServerForDocument(
+                "class Hospital { void admit() { } }");
+        WorkspaceSymbolParams params = new WorkspaceSymbolParams("Hospital");
+        var                   result = ls.getWorkspaceService().symbol(params).join();
+        assertThat(result.getLeft()).anyMatch(s -> s.getName().equals("Hospital"));
+    }
+
+    @Test
+    void workspaceSymbols_filtersByQuery() {
+        Mvel3LspServer ls = TestHelperMethods.getMvel3LspServerForDocument(
+                "class Hospital { void admit() { } void discharge() { } }");
+        WorkspaceSymbolParams params = new WorkspaceSymbolParams("admit");
+        var                   result = ls.getWorkspaceService().symbol(params).join();
+        assertThat(result.getLeft()).anyMatch(s -> s.getName().contains("admit"));
+        assertThat(result.getLeft()).noneMatch(s -> s.getName().contains("discharge"));
+    }
+
+    @Test
+    void workspaceSymbols_emptyQueryReturnsAll() {
+        Mvel3LspServer ls = TestHelperMethods.getMvel3LspServerForDocument(
+                "class Hospital { void admit() { } }");
+        WorkspaceSymbolParams params = new WorkspaceSymbolParams("");
+        var                   result = ls.getWorkspaceService().symbol(params).join();
+        assertThat(result.getLeft()).anyMatch(s -> s.getName().equals("Hospital"));
+        assertThat(result.getLeft()).anyMatch(s -> s.getName().contains("admit"));
+    }
+
 }

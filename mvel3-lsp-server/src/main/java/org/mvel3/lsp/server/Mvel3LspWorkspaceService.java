@@ -1,18 +1,24 @@
 package org.mvel3.lsp.server;
 
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import org.eclipse.lsp4j.DidChangeConfigurationParams;
 import org.eclipse.lsp4j.DidChangeWatchedFilesParams;
 import org.eclipse.lsp4j.DidChangeWorkspaceFoldersParams;
+import org.eclipse.lsp4j.SymbolInformation;
+import org.eclipse.lsp4j.WorkspaceSymbol;
+import org.eclipse.lsp4j.WorkspaceSymbolParams;
+import org.eclipse.lsp4j.jsonrpc.messages.Either;
 import org.eclipse.lsp4j.services.WorkspaceService;
+
+import java.util.concurrent.CompletableFuture;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Tells {@link Projects} what the user configures and which files change. */
 public class Mvel3LspWorkspaceService implements WorkspaceService {
@@ -26,9 +32,11 @@ public class Mvel3LspWorkspaceService implements WorkspaceService {
     }
 
     private final Projects projects;
+    private final Mvel3LspDocumentService textService;
 
-    Mvel3LspWorkspaceService(Projects projects) {
+    Mvel3LspWorkspaceService(Projects projects, Mvel3LspDocumentService textService) {
         this.projects = projects;
+        this.textService = textService;
     }
 
     @Override
@@ -53,6 +61,13 @@ public class Mvel3LspWorkspaceService implements WorkspaceService {
         });
         projects.setWorkspaceFolders(folders);
     }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public CompletableFuture<Either<List<? extends SymbolInformation>, List<? extends WorkspaceSymbol>>> symbol(WorkspaceSymbolParams params) {
+        return CompletableFuture.supplyAsync(() -> Either.forLeft(textService.workspaceSymbols(params.getQuery())));
+    }
+
 
     /**
      * Reads {@code {"mvel3": {"project": {"classPath": [], "sourcePath": [], "detect": true}}}}.

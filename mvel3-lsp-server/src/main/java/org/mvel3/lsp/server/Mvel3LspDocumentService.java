@@ -20,8 +20,6 @@ import org.eclipse.lsp4j.DocumentSymbol;
 import org.eclipse.lsp4j.DocumentSymbolParams;
 import org.eclipse.lsp4j.FoldingRange;
 import org.eclipse.lsp4j.FoldingRangeRequestParams;
-import org.eclipse.lsp4j.SelectionRange;
-import org.eclipse.lsp4j.SelectionRangeParams;
 import org.eclipse.lsp4j.Hover;
 import org.eclipse.lsp4j.HoverParams;
 import org.eclipse.lsp4j.InsertTextFormat;
@@ -36,6 +34,8 @@ import org.eclipse.lsp4j.PrepareRenameResult;
 import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.ReferenceParams;
 import org.eclipse.lsp4j.RenameParams;
+import org.eclipse.lsp4j.SelectionRange;
+import org.eclipse.lsp4j.SelectionRangeParams;
 import org.eclipse.lsp4j.SignatureHelp;
 import org.eclipse.lsp4j.SignatureHelpParams;
 import org.eclipse.lsp4j.SymbolInformation;
@@ -191,6 +191,36 @@ public class Mvel3LspDocumentService implements TextDocumentService {
     @Override
     public CompletableFuture<List<SelectionRange>> selectionRange(SelectionRangeParams params) {
         return ask(params.getTextDocument().getUri(), document -> document.selectionRanges(params.getPositions()));
+    }
+
+    List<SymbolInformation> workspaceSymbols(String query) {
+        List<SymbolInformation> result     = new ArrayList<>();
+        String                  lowerQuery = query.toLowerCase();
+        for (Map.Entry<String, String> entry : sourcesMap.entrySet()) {
+            String uri  = entry.getKey();
+            String text = entry.getValue();
+            try {
+                Mvel3Document document = new Mvel3Document(text, server.getProjects().now(uri));
+                flatten(document.symbols(), uri, null, lowerQuery, result);
+            } catch (RuntimeException e) {
+                logger.debug("Workspace symbols failed for {}", uri, e);
+            }
+        }
+        return result;
+    }
+
+    private static void flatten(List<DocumentSymbol> symbols, String uri, String container,
+                                String query, List<SymbolInformation> result) {
+        for (DocumentSymbol symbol : symbols) {
+            if (query.isEmpty() || symbol.getName().toLowerCase().contains(query)) {
+                SymbolInformation info = new SymbolInformation(
+                        symbol.getName(), symbol.getKind(), new Location(uri, symbol.getRange()), container);
+                result.add(info);
+            }
+            if (symbol.getChildren() != null) {
+                flatten(symbol.getChildren(), uri, symbol.getName(), query, result);
+            }
+        }
     }
 
 
