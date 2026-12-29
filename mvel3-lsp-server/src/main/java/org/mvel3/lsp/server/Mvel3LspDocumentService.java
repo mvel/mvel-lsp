@@ -64,6 +64,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -158,7 +159,18 @@ public class Mvel3LspDocumentService implements TextDocumentService {
     @Override
     public CompletableFuture<Either<List<? extends Location>, List<? extends LocationLink>>> definition(DefinitionParams params) {
         String uri = params.getTextDocument().getUri();
-        return ask(params, document -> Either.forLeft(document.definition(params.getPosition(), uri).stream().toList()));
+        return ask(params, document -> {
+            List<Location> local = document.definition(params.getPosition(), uri).stream().toList();
+            if (!local.isEmpty()) {
+                return Either.forLeft(local);
+            }
+            Optional<FileDeclaration> crossFile = resolveAtCursor(uri, params.getPosition());
+            if (crossFile.isPresent()) {
+                FileDeclaration d = crossFile.get();
+                return Either.forLeft(List.of(new Location(d.uri(), d.range())));
+            }
+            return Either.forLeft(local);
+        });
     }
 
     @Override
@@ -370,5 +382,54 @@ public class Mvel3LspDocumentService implements TextDocumentService {
         String uri = params.getTextDocument().getUri();
         logger.info("Document saved: {}", uri);
         // No-op for now
+    }
+
+    // ---- cross-file resolution ------------------------------------------------------------------
+
+    Optional<FileDeclaration> resolveAtCursor(String uri, Position position) {
+        MvelWorkspaceIndex index = server.getWorkspaceIndex();
+        String text = sourcesMap.get(uri);
+        if (text == null || index == null) {
+            return Optional.empty();
+        }
+        String word = wordAt(text, position);
+        if (word == null) {
+            return Optional.empty();
+        }
+        Optional<FileDeclaration> decl = index.declaration(word);
+        if (decl.isPresent()) {
+            return decl;
+        }
+        MvelFileIndex fileIndex = index.files().get(uri);
+        if (fileIndex != null) {
+            for (String imp : fileIndex.imports()) {
+                if (imp.endsWith("." + word)) {
+                    decl = index.declaration(imp);
+                    if (decl.isPresent()) return decl;
+                } else if (imp.endsWith(".*")) {
+                    String fqn = imp.substring(0, imp.length() - 1) + word;
+                    decl = index.declaration(fqn);
+                    if (decl.isPresent()) return decl;
+                }
+            }
+            if (!fileIndex.packageName().isEmpty()) {
+                decl = index.declaration(fileIndex.packageName() + "." + word);
+                if (decl.isPresent()) return decl;
+            }
+        }
+        return Optional.empty();
+    }
+
+    static String wordAt(String text, Position position) {
+        String[] lines = text.split("\n", -1);
+        if (position.getLine() >= lines.length) return null;
+        String line = lines[position.getLine()];
+        int col = position.getCharacter();
+        if (col >= line.length()) return null;
+        int start = col;
+        while (start > 0 && Character.isJavaIdentifierPart(line.charAt(start - 1))) start--;
+        int end = col;
+        while (end < line.length() && Character.isJavaIdentifierPart(line.charAt(end))) end++;
+        return start < end ? line.substring(start, end) : null;
     }
 }
