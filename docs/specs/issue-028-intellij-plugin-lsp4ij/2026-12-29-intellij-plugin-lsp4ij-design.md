@@ -40,13 +40,17 @@ mvel-lsp/
     src/main/java/org/mvel/intellij/
       Mvel3LanguageServerFactory.java
       Mvel3CommandServerProvider.java
+      Mvel3LanguageClient.java
       Mvel3SettingsConfigurable.java
       Mvel3SettingsState.java
-      Mvel3FileType.java
-      Mvel3Icons.java
+      Mvel3InitOptions.java
+      Mvel3TextMateBundleProvider.java
+      JavaResolver.java
     src/main/resources/
       META-INF/plugin.xml
-      textmate/mvel3.tmLanguage.json
+      textmate/
+        package.json
+        syntaxes/mvel3.tmLanguage.json
       icons/mvel.svg
 ```
 
@@ -113,14 +117,25 @@ Tools → MVEL3. Provides:
 - Classpath list editor (add/remove paths with file chooser)
 - Sourcepath list editor (add/remove paths with file chooser)
 
-#### 5. Mvel3FileType
+#### 5. JavaResolver
 
-Registers `.mvel` as a recognized file type with a custom icon.
-Uses `LanguageFileType` backed by a `Language` instance for MVEL3.
+Pure static utility (no IntelliJ dependency) for Java executable
+resolution and version parsing. Extracted for lightweight unit testing.
 
-#### 6. Mvel3Icons
+#### 6. Mvel3InitOptions
 
-Icon holder class with `AllIcons`-style constant for the MVEL file icon.
+Pure static utility (no IntelliJ dependency) for constructing the
+initialization options JSON object. Extracted for lightweight unit testing.
+
+#### 7. Mvel3TextMateBundleProvider
+
+Implements `TextMateBundleProvider` to register the TextMate grammar bundle.
+
+#### 8. File association
+
+Uses LSP4IJ's `fileNamePatternMapping` extension point (not a custom
+FileType) to map `*.mvel` files to the server. This preserves TextMate-
+based syntax highlighting — a custom FileType would override it.
 
 ### plugin.xml
 
