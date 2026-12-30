@@ -2,7 +2,8 @@ package org.example;
 
 public class Broken {
     public void run() {
-        int count = "not a number";
-        String name = 42;
+        boolean valid = "not a boolean";
+        String name = "Ann";
+        name.size();
     }
 }

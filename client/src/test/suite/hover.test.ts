@@ -9,7 +9,7 @@ suite('Hover tests', () => {
 		const docUri = getDocUri('types.mvel');
 		await activate(docUri);
 		const hovers = await waitForResult<vscode.Hover[]>(
-			'vscode.executeHoverProvider', [docUri, new vscode.Position(6, 20)]
+			'vscode.executeHoverProvider', [docUri, new vscode.Position(11, 20)]
 		);
 		assert.ok(hovers.length > 0, 'Expected at least one hover result');
 		const content = hovers[0].contents;
@@ -20,7 +20,7 @@ suite('Hover tests', () => {
 		const docUri = getDocUri('types.mvel');
 		await activate(docUri);
 		const hovers = await waitForResult<vscode.Hover[]>(
-			'vscode.executeHoverProvider', [docUri, new vscode.Position(16, 18)]
+			'vscode.executeHoverProvider', [docUri, new vscode.Position(23, 18)]
 		);
 		assert.ok(hovers.length > 0, 'Expected at least one hover result');
 	}).timeout(timeout);

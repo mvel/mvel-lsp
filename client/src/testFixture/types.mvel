@@ -3,14 +3,21 @@ package org.example;
 import java.util.List;
 import java.util.ArrayList;
 
+class Address {
+    String city;
+    String country;
+}
+
 public class Patient {
     private String name;
     private int age;
+    private Address address;
     private List<String> allergies;
 
     public Patient(String name, int age) {
         this.name = name;
         this.age = age;
+        this.address = new Address();
         this.allergies = new ArrayList<>();
     }
 
@@ -20,6 +27,10 @@ public class Patient {
 
     public void setAge(int newAge) {
         this.age = newAge;
+    }
+
+    public Address getAddress() {
+        return address;
     }
 
     public void addAllergy(String allergy) {

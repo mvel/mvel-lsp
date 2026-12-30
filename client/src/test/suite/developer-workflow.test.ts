@@ -21,7 +21,7 @@ suite('Developer workflow test', () => {
 			await editor.edit(editBuilder => {
 				editBuilder.replace(
 					new vscode.Range(errorLine, errorStart, errorLine, errorStart + '"wrong type"'.length),
-					'0'
+					'true'
 				);
 			});
 		}
@@ -34,7 +34,7 @@ suite('Developer workflow test', () => {
 		assert.strictEqual(clearedDiagnostics.length, 0, 'Expected diagnostics to clear after fix');
 
 		const edit = await vscode.commands.executeCommand<vscode.WorkspaceEdit>(
-			'vscode.executeDocumentRenameProvider', docUri, new vscode.Position(4, 12), 'total'
+			'vscode.executeDocumentRenameProvider', docUri, new vscode.Position(4, 16), 'checked'
 		);
 		if (edit) {
 			await vscode.workspace.applyEdit(edit);

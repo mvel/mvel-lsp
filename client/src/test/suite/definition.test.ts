@@ -19,7 +19,7 @@ suite('Definition tests', () => {
 		const docUri = getDocUri('types.mvel');
 		await activate(docUri);
 		const locations = await waitForResult<vscode.Location[]>(
-			'vscode.executeDefinitionProvider', [docUri, new vscode.Position(25, 19)]
+			'vscode.executeDefinitionProvider', [docUri, new vscode.Position(36, 18)]
 		);
 		assert.ok(locations.length > 0, 'Expected definition for method call');
 	}).timeout(timeout);
