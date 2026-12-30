@@ -1,6 +1,8 @@
 package org.mvel3.lsp.server;
 
 import com.google.gson.JsonParser;
+import org.eclipse.lsp4j.CodeActionContext;
+import org.eclipse.lsp4j.CodeActionParams;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionParams;
 import org.eclipse.lsp4j.DefinitionParams;
@@ -8,18 +10,29 @@ import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidCloseTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
 import org.eclipse.lsp4j.DidSaveTextDocumentParams;
+import org.eclipse.lsp4j.DocumentFormattingParams;
+import org.eclipse.lsp4j.DocumentHighlightParams;
+import org.eclipse.lsp4j.DocumentRangeFormattingParams;
 import org.eclipse.lsp4j.DocumentSymbolParams;
 import org.eclipse.lsp4j.FoldingRangeRequestParams;
+import org.eclipse.lsp4j.FormattingOptions;
 import org.eclipse.lsp4j.Hover;
 import org.eclipse.lsp4j.HoverParams;
 import org.eclipse.lsp4j.InitializeParams;
+import org.eclipse.lsp4j.InlayHintParams;
 import org.eclipse.lsp4j.MessageActionItem;
 import org.eclipse.lsp4j.MessageParams;
 import org.eclipse.lsp4j.Position;
+import org.eclipse.lsp4j.PrepareRenameParams;
 import org.eclipse.lsp4j.PublishDiagnosticsParams;
+import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.ReferenceContext;
 import org.eclipse.lsp4j.ReferenceParams;
+import org.eclipse.lsp4j.RenameParams;
+import org.eclipse.lsp4j.SelectionRangeParams;
+import org.eclipse.lsp4j.SemanticTokensParams;
 import org.eclipse.lsp4j.ShowMessageRequestParams;
+import org.eclipse.lsp4j.SignatureHelpParams;
 import org.eclipse.lsp4j.TextDocumentContentChangeEvent;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TextDocumentItem;
@@ -109,6 +122,55 @@ class RobustnessTest {
         params.setTextDocument(new TextDocumentIdentifier(uri));
         params.setPosition(new Position(line, character));
         params.setContext(new ReferenceContext(false));
+        return params;
+    }
+
+    private static SignatureHelpParams signatureHelpAt(String uri, int line, int character) {
+        return new SignatureHelpParams(new TextDocumentIdentifier(uri), new Position(line, character));
+    }
+
+    private static DocumentHighlightParams highlightAt(String uri, int line, int character) {
+        return new DocumentHighlightParams(new TextDocumentIdentifier(uri), new Position(line, character));
+    }
+
+    private static PrepareRenameParams prepareRenameAt(String uri, int line, int character) {
+        return new PrepareRenameParams(new TextDocumentIdentifier(uri), new Position(line, character));
+    }
+
+    private static RenameParams renameAt(String uri, int line, int character, String newName) {
+        return new RenameParams(new TextDocumentIdentifier(uri), new Position(line, character), newName);
+    }
+
+    private static DocumentFormattingParams formattingOf(String uri) {
+        return new DocumentFormattingParams(new TextDocumentIdentifier(uri), new FormattingOptions(4, true));
+    }
+
+    private static DocumentRangeFormattingParams rangeFormattingOf(String uri) {
+        DocumentRangeFormattingParams params = new DocumentRangeFormattingParams();
+        params.setTextDocument(new TextDocumentIdentifier(uri));
+        params.setRange(new Range(new Position(0, 0), new Position(0, 10)));
+        params.setOptions(new FormattingOptions(4, true));
+        return params;
+    }
+
+    private static SelectionRangeParams selectionRangeAt(String uri, int line, int character) {
+        SelectionRangeParams params = new SelectionRangeParams(new TextDocumentIdentifier(uri), List.of(new Position(line, character)));
+        return params;
+    }
+
+    private static InlayHintParams inlayHintsOf(String uri) {
+        return new InlayHintParams(new TextDocumentIdentifier(uri), new Range(new Position(0, 0), new Position(100, 0)));
+    }
+
+    private static SemanticTokensParams semanticTokensOf(String uri) {
+        return new SemanticTokensParams(new TextDocumentIdentifier(uri));
+    }
+
+    private static CodeActionParams codeActionAt(String uri, int line, int character) {
+        CodeActionParams params = new CodeActionParams();
+        params.setTextDocument(new TextDocumentIdentifier(uri));
+        params.setRange(new Range(new Position(line, character), new Position(line, character)));
+        params.setContext(new CodeActionContext(List.of()));
         return params;
     }
 
@@ -295,6 +357,74 @@ class RobustnessTest {
         }
 
         @Test
+        void signatureHelpOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.signatureHelp(signatureHelpAt("file:///unknown.mvel", 0, 0)))).isNull();
+        }
+
+        @Test
+        void documentHighlightOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.documentHighlight(highlightAt("file:///unknown.mvel", 0, 0)))).isNull();
+        }
+
+        @Test
+        void prepareRenameOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.prepareRename(prepareRenameAt("file:///unknown.mvel", 0, 0)))).isNull();
+        }
+
+        @Test
+        void renameOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.rename(renameAt("file:///unknown.mvel", 0, 0, "newName")))).isNull();
+        }
+
+        @Test
+        void selectionRangeOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.selectionRange(selectionRangeAt("file:///unknown.mvel", 0, 0)))).isNull();
+        }
+
+        @Test
+        void inlayHintOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.inlayHint(inlayHintsOf("file:///unknown.mvel")))).isNull();
+        }
+
+        @Test
+        void semanticTokensOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.semanticTokensFull(semanticTokensOf("file:///unknown.mvel")))).isNull();
+        }
+
+        @Test
+        void formattingOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.formatting(formattingOf("file:///unknown.mvel")))).isNull();
+        }
+
+        @Test
+        void rangeFormattingOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.rangeFormatting(rangeFormattingOf("file:///unknown.mvel")))).isNull();
+        }
+
+        @Test
+        void codeActionOnUnknownUri_returnsNull() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            assertThat(safeGet(service.codeAction(codeActionAt("file:///unknown.mvel", 0, 0)))).isNull();
+        }
+
+        @Test
+        void codeActionWithEmptyDiagnostics_returnsEmptyList() {
+            String uri = "file:///ctx.mvel";
+            Mvel3LspDocumentService service = serverWithDocument(uri, SIMPLE_SCRIPT).getTextDocumentService();
+            var result = safeGet(service.codeAction(codeActionAt(uri, 0, 0)));
+            assertThat(result).isNotNull().isEmpty();
+        }
+
+        @Test
         void negativeLinePosition_doesNotCrash() {
             String uri = "file:///neg-line.mvel";
             Mvel3LspDocumentService service = serverWithDocument(uri, SIMPLE_SCRIPT).getTextDocumentService();
@@ -302,6 +432,11 @@ class RobustnessTest {
             safeGet(service.hover(hoverAt(uri, -1, 0)));
             safeGet(service.completion(completionAt(uri, -1, 0)));
             safeGet(service.definition(definitionAt(uri, -1, 0)));
+            safeGet(service.signatureHelp(signatureHelpAt(uri, -1, 0)));
+            safeGet(service.documentHighlight(highlightAt(uri, -1, 0)));
+            safeGet(service.prepareRename(prepareRenameAt(uri, -1, 0)));
+            safeGet(service.rename(renameAt(uri, -1, 0, "x")));
+            safeGet(service.selectionRange(selectionRangeAt(uri, -1, 0)));
 
             assertServerHealthy(service);
         }
@@ -314,6 +449,11 @@ class RobustnessTest {
             safeGet(service.hover(hoverAt(uri, 0, -1)));
             safeGet(service.completion(completionAt(uri, 0, -1)));
             safeGet(service.definition(definitionAt(uri, 0, -1)));
+            safeGet(service.signatureHelp(signatureHelpAt(uri, 0, -1)));
+            safeGet(service.documentHighlight(highlightAt(uri, 0, -1)));
+            safeGet(service.prepareRename(prepareRenameAt(uri, 0, -1)));
+            safeGet(service.rename(renameAt(uri, 0, -1, "x")));
+            safeGet(service.selectionRange(selectionRangeAt(uri, 0, -1)));
 
             assertServerHealthy(service);
         }
@@ -326,6 +466,11 @@ class RobustnessTest {
             safeGet(service.hover(hoverAt(uri, 999, 0)));
             safeGet(service.completion(completionAt(uri, 999, 0)));
             safeGet(service.definition(definitionAt(uri, 999, 0)));
+            safeGet(service.signatureHelp(signatureHelpAt(uri, 999, 0)));
+            safeGet(service.documentHighlight(highlightAt(uri, 999, 0)));
+            safeGet(service.prepareRename(prepareRenameAt(uri, 999, 0)));
+            safeGet(service.rename(renameAt(uri, 999, 0, "x")));
+            safeGet(service.selectionRange(selectionRangeAt(uri, 999, 0)));
 
             assertServerHealthy(service);
         }
@@ -338,6 +483,11 @@ class RobustnessTest {
             safeGet(service.hover(hoverAt(uri, 0, 999)));
             safeGet(service.completion(completionAt(uri, 0, 999)));
             safeGet(service.definition(definitionAt(uri, 0, 999)));
+            safeGet(service.signatureHelp(signatureHelpAt(uri, 0, 999)));
+            safeGet(service.documentHighlight(highlightAt(uri, 0, 999)));
+            safeGet(service.prepareRename(prepareRenameAt(uri, 0, 999)));
+            safeGet(service.rename(renameAt(uri, 0, 999, "x")));
+            safeGet(service.selectionRange(selectionRangeAt(uri, 0, 999)));
 
             assertServerHealthy(service);
         }
@@ -350,8 +500,18 @@ class RobustnessTest {
             safeGet(service.hover(hoverAt(uri, 0, 0)));
             safeGet(service.completion(completionAt(uri, 0, 0)));
             safeGet(service.definition(definitionAt(uri, 0, 0)));
+            safeGet(service.signatureHelp(signatureHelpAt(uri, 0, 0)));
+            safeGet(service.documentHighlight(highlightAt(uri, 0, 0)));
+            safeGet(service.prepareRename(prepareRenameAt(uri, 0, 0)));
+            safeGet(service.rename(renameAt(uri, 0, 0, "x")));
+            safeGet(service.selectionRange(selectionRangeAt(uri, 0, 0)));
             safeGet(service.documentSymbol(new DocumentSymbolParams(new TextDocumentIdentifier(uri))));
             safeGet(service.foldingRange(new FoldingRangeRequestParams(new TextDocumentIdentifier(uri))));
+            safeGet(service.inlayHint(inlayHintsOf(uri)));
+            safeGet(service.semanticTokensFull(semanticTokensOf(uri)));
+            safeGet(service.formatting(formattingOf(uri)));
+            safeGet(service.rangeFormatting(rangeFormattingOf(uri)));
+            safeGet(service.codeAction(codeActionAt(uri, 0, 0)));
 
             assertServerHealthy(service);
         }
