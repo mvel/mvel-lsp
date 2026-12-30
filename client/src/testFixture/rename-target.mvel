@@ -1,0 +1,10 @@
+package org.example;
+
+public class Counter {
+    public void count() {
+        var total = 0;
+        total = total + 1;
+        total = total + 2;
+        var result = total * 3;
+    }
+}

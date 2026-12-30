@@ -1,33 +1,55 @@
-/* --------------------------------------------------------------------------------------------
- * Copyright (c) Microsoft Corporation. All rights reserved.
- * Licensed under the MIT License. See License.txt in the project root for license information.
- * ------------------------------------------------------------------------------------------ */
-
 import * as vscode from 'vscode';
 import * as path from 'path';
 
 export let doc: vscode.TextDocument;
 export let editor: vscode.TextEditor;
-export let documentEol: string;
-export let platformEol: string;
 
-/**
- * Activates the mvel extension
- */
 export async function activate(docUri: vscode.Uri) {
-	// The extensionId is `publisher.name` from package.json
 	const ext = vscode.extensions.getExtension('mvel.vscode-extension-mvel3-editor')!;
-	await ext.activate();
-	try {
-		doc = await vscode.workspace.openTextDocument(docUri);
-		editor = await vscode.window.showTextDocument(doc);
-		await sleep(2000); // Wait for server activation
-	} catch (e) {
-		console.error(e);
-	}
+	const { ready } = await ext.activate();
+	await ready;
+	doc = await vscode.workspace.openTextDocument(docUri);
+	editor = await vscode.window.showTextDocument(doc);
 }
 
-async function sleep(ms: number) {
+export async function waitForDiagnostics(
+	docUri: vscode.Uri,
+	predicate: (diagnostics: vscode.Diagnostic[]) => boolean = (d) => d.length > 0,
+	timeout = 15000
+): Promise<vscode.Diagnostic[]> {
+	const start = Date.now();
+	while (Date.now() - start < timeout) {
+		const diagnostics = vscode.languages.getDiagnostics(docUri);
+		if (predicate(diagnostics)) {
+			return diagnostics;
+		}
+		await sleep(100);
+	}
+	const final = vscode.languages.getDiagnostics(docUri);
+	if (predicate(final)) {
+		return final;
+	}
+	throw new Error(`waitForDiagnostics timed out after ${timeout}ms (found ${final.length} diagnostics)`);
+}
+
+export async function waitForResult<T>(
+	command: string,
+	args: unknown[],
+	predicate: (result: T) => boolean = (r) => r != null && (!(r instanceof Array) || r.length > 0),
+	timeout = 15000
+): Promise<T> {
+	const start = Date.now();
+	while (Date.now() - start < timeout) {
+		const result = await vscode.commands.executeCommand<T>(command, ...args);
+		if (predicate(result)) {
+			return result;
+		}
+		await sleep(100);
+	}
+	throw new Error(`waitForResult(${command}) timed out after ${timeout}ms`);
+}
+
+function sleep(ms: number): Promise<void> {
 	return new Promise(resolve => setTimeout(resolve, ms));
 }
 

@@ -1,0 +1,32 @@
+package org.example;
+
+import java.util.List;
+import java.util.ArrayList;
+
+public class Patient {
+    private String name;
+    private int age;
+    private List<String> allergies;
+
+    public Patient(String name, int age) {
+        this.name = name;
+        this.age = age;
+        this.allergies = new ArrayList<>();
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setAge(int newAge) {
+        this.age = newAge;
+    }
+
+    public void addAllergy(String allergy) {
+        allergies.add(allergy);
+    }
+
+    public List<String> getAllergies() {
+        return allergies;
+    }
+}

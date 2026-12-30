@@ -1,0 +1,8 @@
+package org.example;
+
+public class Workflow {
+    public void process() {
+        int count = "wrong type";
+        var result = count + 1;
+    }
+}

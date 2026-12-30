@@ -1,0 +1,9 @@
+package org.example;
+
+import java.util.List;
+
+public class Clinic {
+    public void admit(Patient patient) {
+        patient.setAge(42);
+    }
+}

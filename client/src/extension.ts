@@ -12,7 +12,7 @@ import {LanguageClient, LanguageClientOptions, ServerOptions, StreamInfo} from '
 import * as net from "net";
 import {javaExecutable, problemWith} from './java';
 
-export async function activate(context: vscode.ExtensionContext): Promise<void> {
+export async function activate(context: vscode.ExtensionContext): Promise<{ ready: Promise<void> }> {
     console.log('on activate, your extension "mvel"....');
     let serverOptions: ServerOptions  | undefined = undefined;
 
@@ -47,7 +47,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         } else {
             console.error(`${serverJar} does not exist : The extension won't work`);
             vscode.window.showErrorMessage(`MVEL: the language server is missing (${serverJar}). Installing the extension again should help.`);
-            return;
+            return { ready: Promise.resolve() };
         }
 
         const executable = javaExecutable(javaHomes());
@@ -61,7 +61,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                     vscode.commands.executeCommand('workbench.action.openSettings', 'mvel3.java.home');
                 }
             });
-            return;
+            return { ready: Promise.resolve() };
         }
         const args: string[] = ['-jar', serverJar];
 
@@ -92,14 +92,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         // Create the language client and start the client.
         let languageClient: LanguageClient = new LanguageClient('Mvel3', 'MVel3 Language Server', serverOptions, clientOptions);
         
-        // Start the client - this returns a Disposable
-        languageClient.start();
-        
-        // Add the language client itself to subscriptions for proper cleanup
+        const ready = languageClient.start();
         context.subscriptions.push(languageClient);
 
         console.log('Congratulations, your extension "mvel" is now active!');
+        return { ready };
     }
+    return { ready: Promise.resolve() };
 }
 
 // this method is called when your extension is deactivated
