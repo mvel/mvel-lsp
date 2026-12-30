@@ -1,0 +1,820 @@
+[
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.CompletionBenchmark.completion",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 0.11508064762038187,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 0.11020874912280702,
+                "50.0" : 0.11508064762038187,
+                "90.0" : 0.1199525461179567,
+                "95.0" : 0.1199525461179567,
+                "99.0" : 0.1199525461179567,
+                "99.9" : 0.1199525461179567,
+                "99.99" : 0.1199525461179567,
+                "99.999" : 0.1199525461179567,
+                "99.9999" : 0.1199525461179567,
+                "100.0" : 0.1199525461179567
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    0.1199525461179567,
+                    0.11020874912280702
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.CompletionBenchmark.completion",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "100"
+        },
+        "primaryMetric" : {
+            "score" : 3.7738587937902097,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 3.5234994195804195,
+                "50.0" : 3.7738587937902097,
+                "90.0" : 4.024218168,
+                "95.0" : 4.024218168,
+                "99.0" : 4.024218168,
+                "99.9" : 4.024218168,
+                "99.99" : 4.024218168,
+                "99.999" : 4.024218168,
+                "99.9999" : 4.024218168,
+                "100.0" : 4.024218168
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    4.024218168,
+                    3.5234994195804195
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.CrossFileResolutionBenchmark.declaration",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "workspaceFiles" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 1.0866383701024206E-6,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1.0735290356868613E-6,
+                "50.0" : 1.0866383701024206E-6,
+                "90.0" : 1.09974770451798E-6,
+                "95.0" : 1.09974770451798E-6,
+                "99.0" : 1.09974770451798E-6,
+                "99.9" : 1.09974770451798E-6,
+                "99.99" : 1.09974770451798E-6,
+                "99.999" : 1.09974770451798E-6,
+                "99.9999" : 1.09974770451798E-6,
+                "100.0" : 1.09974770451798E-6
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    1.0735290356868613E-6,
+                    1.09974770451798E-6
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.CrossFileResolutionBenchmark.references",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "workspaceFiles" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 0.020021904100921167,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 0.018828763034152006,
+                "50.0" : 0.020021904100921167,
+                "90.0" : 0.021215045167690325,
+                "95.0" : 0.021215045167690325,
+                "99.0" : 0.021215045167690325,
+                "99.9" : 0.021215045167690325,
+                "99.99" : 0.021215045167690325,
+                "99.999" : 0.021215045167690325,
+                "99.9999" : 0.021215045167690325,
+                "100.0" : 0.021215045167690325
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    0.018828763034152006,
+                    0.021215045167690325
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.CrossFileResolutionBenchmark.scan",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "workspaceFiles" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 0.6117445716565608,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 0.591413064117647,
+                "50.0" : 0.6117445716565608,
+                "90.0" : 0.6320760791954746,
+                "95.0" : 0.6320760791954746,
+                "99.0" : 0.6320760791954746,
+                "99.9" : 0.6320760791954746,
+                "99.99" : 0.6320760791954746,
+                "99.999" : 0.6320760791954746,
+                "99.9999" : 0.6320760791954746,
+                "100.0" : 0.6320760791954746
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    0.6320760791954746,
+                    0.591413064117647
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.DefinitionBenchmark.definition",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 0.2119698592988016,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 0.2008800668,
+                "50.0" : 0.2119698592988016,
+                "90.0" : 0.2230596517976032,
+                "95.0" : 0.2230596517976032,
+                "99.0" : 0.2230596517976032,
+                "99.9" : 0.2230596517976032,
+                "99.99" : 0.2230596517976032,
+                "99.999" : 0.2230596517976032,
+                "99.9999" : 0.2230596517976032,
+                "100.0" : 0.2230596517976032
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    0.2230596517976032,
+                    0.2008800668
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.DefinitionBenchmark.definition",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "100"
+        },
+        "primaryMetric" : {
+            "score" : 2.2015266314622206,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 2.1566059057815847,
+                "50.0" : 2.2015266314622206,
+                "90.0" : 2.246447357142857,
+                "95.0" : 2.246447357142857,
+                "99.0" : 2.246447357142857,
+                "99.9" : 2.246447357142857,
+                "99.99" : 2.246447357142857,
+                "99.999" : 2.246447357142857,
+                "99.9999" : 2.246447357142857,
+                "100.0" : 2.246447357142857
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    2.246447357142857,
+                    2.1566059057815847
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.HoverBenchmark.hover",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 0.20150499314121137,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 0.19196355753058103,
+                "50.0" : 0.20150499314121137,
+                "90.0" : 0.2110464287518417,
+                "95.0" : 0.2110464287518417,
+                "99.0" : 0.2110464287518417,
+                "99.9" : 0.2110464287518417,
+                "99.99" : 0.2110464287518417,
+                "99.999" : 0.2110464287518417,
+                "99.9999" : 0.2110464287518417,
+                "100.0" : 0.2110464287518417
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    0.2110464287518417,
+                    0.19196355753058103
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.HoverBenchmark.hover",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "100"
+        },
+        "primaryMetric" : {
+            "score" : 2.196620057080467,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 2.1718936285097192,
+                "50.0" : 2.196620057080467,
+                "90.0" : 2.221346485651214,
+                "95.0" : 2.221346485651214,
+                "99.0" : 2.221346485651214,
+                "99.9" : 2.221346485651214,
+                "99.99" : 2.221346485651214,
+                "99.999" : 2.221346485651214,
+                "99.9999" : 2.221346485651214,
+                "100.0" : 2.221346485651214
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    2.221346485651214,
+                    2.1718936285097192
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.SyntaxErrorsBenchmark.syntaxErrors",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 0.047014574271898674,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 0.04676162397059508,
+                "50.0" : 0.047014574271898674,
+                "90.0" : 0.047267524573202276,
+                "95.0" : 0.047267524573202276,
+                "99.0" : 0.047267524573202276,
+                "99.9" : 0.047267524573202276,
+                "99.99" : 0.047267524573202276,
+                "99.999" : 0.047267524573202276,
+                "99.9999" : 0.047267524573202276,
+                "100.0" : 0.047267524573202276
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    0.047267524573202276,
+                    0.04676162397059508
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.SyntaxErrorsBenchmark.syntaxErrors",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "100"
+        },
+        "primaryMetric" : {
+            "score" : 0.8418711000070789,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 0.8365921722129783,
+                "50.0" : 0.8418711000070789,
+                "90.0" : 0.8471500278011794,
+                "95.0" : 0.8471500278011794,
+                "99.0" : 0.8471500278011794,
+                "99.9" : 0.8471500278011794,
+                "99.99" : 0.8471500278011794,
+                "99.999" : 0.8471500278011794,
+                "99.9999" : 0.8471500278011794,
+                "100.0" : 0.8471500278011794
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    0.8471500278011794,
+                    0.8365921722129783
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.TypeErrorsBenchmark.typeErrors",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 16.118434902130325,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 14.501420242857144,
+                "50.0" : 16.118434902130325,
+                "90.0" : 17.73544956140351,
+                "95.0" : 17.73544956140351,
+                "99.0" : 17.73544956140351,
+                "99.9" : 17.73544956140351,
+                "99.99" : 17.73544956140351,
+                "99.999" : 17.73544956140351,
+                "99.9999" : 17.73544956140351,
+                "100.0" : 17.73544956140351
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    17.73544956140351,
+                    14.501420242857144
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.TypeErrorsBenchmark.typeErrors",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "documentLines" : "100"
+        },
+        "primaryMetric" : {
+            "score" : 27.754160138392855,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 24.075662714285713,
+                "50.0" : 27.754160138392855,
+                "90.0" : 31.4326575625,
+                "95.0" : 31.4326575625,
+                "99.0" : 31.4326575625,
+                "99.9" : 31.4326575625,
+                "99.99" : 31.4326575625,
+                "99.999" : 31.4326575625,
+                "99.9999" : 31.4326575625,
+                "100.0" : 31.4326575625
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    31.4326575625,
+                    24.075662714285713
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.StartupBenchmark.helperDefaultConstruction",
+        "mode" : "ss",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "single-shot",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "single-shot",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "workspaceFiles" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 0.004417,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 0.003834,
+                "50.0" : 0.004417,
+                "90.0" : 0.005,
+                "95.0" : 0.005,
+                "99.0" : 0.005,
+                "99.9" : 0.005,
+                "99.99" : 0.005,
+                "99.999" : 0.005,
+                "99.9999" : 0.005,
+                "100.0" : 0.005
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    0.005,
+                    0.003834
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.StartupBenchmark.helperWithProjectConstruction",
+        "mode" : "ss",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "single-shot",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "single-shot",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "workspaceFiles" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 0.006958,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 0.0065,
+                "50.0" : 0.006958,
+                "90.0" : 0.007416,
+                "95.0" : 0.007416,
+                "99.0" : 0.007416,
+                "99.9" : 0.007416,
+                "99.99" : 0.007416,
+                "99.999" : 0.007416,
+                "99.9999" : 0.007416,
+                "100.0" : 0.007416
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    0.0065,
+                    0.007416
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.mvel3.benchmarks.StartupBenchmark.workspaceScan",
+        "mode" : "ss",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/Users/mdproctor/.sdkman/candidates/java/22.0.2-amzn/bin/java",
+        "jvmArgs" : [
+        ],
+        "jdkVersion" : "22.0.2",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "22.0.2+9-FR",
+        "warmupIterations" : 1,
+        "warmupTime" : "single-shot",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 2,
+        "measurementTime" : "single-shot",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "workspaceFiles" : "10"
+        },
+        "primaryMetric" : {
+            "score" : 6.724083,
+            "scoreError" : "NaN",
+            "scoreConfidence" : [
+                "NaN",
+                "NaN"
+            ],
+            "scorePercentiles" : {
+                "0.0" : 6.534875,
+                "50.0" : 6.724083,
+                "90.0" : 6.913291,
+                "95.0" : 6.913291,
+                "99.0" : 6.913291,
+                "99.9" : 6.913291,
+                "99.99" : 6.913291,
+                "99.999" : 6.913291,
+                "99.9999" : 6.913291,
+                "100.0" : 6.913291
+            },
+            "scoreUnit" : "ms/op",
+            "rawData" : [
+                [
+                    6.534875,
+                    6.913291
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    }
+]
+
+
