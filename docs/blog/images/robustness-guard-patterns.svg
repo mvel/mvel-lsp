@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; }
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #1a1a2e; }
+    .sublabel { font-size: 10px; fill: #666; }
+    .code { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 10px; fill: #2d3436; }
+    .arrow { stroke: #636e72; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .guard-arrow { stroke: #00b894; stroke-width: 1.5; fill: none; marker-end: url(#arrowGreen); }
+    .fail-arrow { stroke: #d63031; stroke-width: 1.5; stroke-dasharray: 5,3; fill: none; marker-end: url(#arrowRed); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#636e72"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#00b894"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#d63031"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title">Two Protective Patterns in the LSP Document Service</text>
+
+  <!-- Pattern 1: ask() -->
+  <text x="30" y="65" class="title">ask() — guard by checking</text>
+  <text x="30" y="80" class="sublabel">hover, definition, references, symbols, folding, formatting, rename, codeAction</text>
+
+  <!-- Client request box -->
+  <rect x="30" y="95" width="110" height="40" rx="6" fill="#dfe6e9" stroke="#b2bec3"/>
+  <text x="85" y="118" text-anchor="middle" class="label">Client Request</text>
+
+  <!-- ask() diamond -->
+  <polygon points="230,115 280,95 330,115 280,135" fill="#ffeaa7" stroke="#fdcb6e"/>
+  <text x="280" y="112" text-anchor="middle" class="code">sourcesMap</text>
+  <text x="280" y="124" text-anchor="middle" class="code">.get(uri)</text>
+
+  <!-- null result -->
+  <rect x="230" y="155" width="100" height="32" rx="6" fill="#fab1a0" stroke="#d63031"/>
+  <text x="280" y="175" text-anchor="middle" class="label">return null</text>
+
+  <!-- Document processing -->
+  <rect x="380" y="95" width="130" height="40" rx="6" fill="#81ecec" stroke="#00cec9"/>
+  <text x="445" y="112" text-anchor="middle" class="code">Mvel3Document</text>
+  <text x="445" y="124" text-anchor="middle" class="label">process request</text>
+
+  <!-- Result -->
+  <rect x="560" y="95" width="130" height="40" rx="6" fill="#a29bfe" stroke="#6c5ce7"/>
+  <text x="625" y="118" text-anchor="middle" class="label">Result to client</text>
+
+  <!-- Arrows for ask() -->
+  <line x1="140" y1="115" x2="228" y2="115" class="arrow"/>
+  <line x1="280" y1="135" x2="280" y2="153" class="fail-arrow"/>
+  <text x="295" y="148" class="sublabel">null</text>
+  <line x1="330" y1="115" x2="378" y2="115" class="guard-arrow"/>
+  <text x="354" y="108" class="sublabel">text ≠ null</text>
+  <line x1="510" y1="115" x2="558" y2="115" class="arrow"/>
+
+  <!-- Pattern 2: attempt() -->
+  <text x="30" y="225" class="title">attempt() — guard by catching</text>
+  <text x="30" y="240" class="sublabel">completion only</text>
+
+  <!-- Client request box -->
+  <rect x="30" y="255" width="110" height="40" rx="6" fill="#dfe6e9" stroke="#b2bec3"/>
+  <text x="85" y="278" text-anchor="middle" class="label">Client Request</text>
+
+  <!-- attempt() box -->
+  <rect x="195" y="250" width="170" height="50" rx="6" fill="#ffeaa7" stroke="#fdcb6e"/>
+  <text x="280" y="271" text-anchor="middle" class="code">attempt(() -></text>
+  <text x="280" y="285" text-anchor="middle" class="code">getCompletion(params))</text>
+
+  <!-- Error handling -->
+  <rect x="230" y="320" width="100" height="40" rx="6" fill="#fab1a0" stroke="#d63031"/>
+  <text x="280" y="336" text-anchor="middle" class="label">catch + log</text>
+  <text x="280" y="349" text-anchor="middle" class="sublabel">showMessage</text>
+
+  <!-- Success result -->
+  <rect x="420" y="255" width="130" height="40" rx="6" fill="#81ecec" stroke="#00cec9"/>
+  <text x="485" y="275" text-anchor="middle" class="code">CompletionList</text>
+
+  <!-- Either.forRight wrapper -->
+  <rect x="600" y="255" width="90" height="40" rx="6" fill="#a29bfe" stroke="#6c5ce7"/>
+  <text x="645" y="275" text-anchor="middle" class="code">Either</text>
+  <text x="645" y="287" text-anchor="middle" class="code">.forRight</text>
+
+  <!-- null fallback -->
+  <rect x="420" y="320" width="130" height="40" rx="6" fill="#fab1a0" stroke="#d63031"/>
+  <text x="485" y="344" text-anchor="middle" class="label">return null</text>
+
+  <!-- Arrows for attempt() -->
+  <line x1="140" y1="275" x2="193" y2="275" class="arrow"/>
+  <line x1="280" y1="300" x2="280" y2="318" class="fail-arrow"/>
+  <text x="295" y="312" class="sublabel">exception</text>
+  <line x1="365" y1="275" x2="418" y2="275" class="guard-arrow"/>
+  <text x="390" y="268" class="sublabel">ok</text>
+  <line x1="550" y1="275" x2="598" y2="275" class="arrow"/>
+  <line x1="330" y1="340" x2="418" y2="340" class="fail-arrow"/>
+  <line x1="550" y1="340" x2="598" y2="340" class="fail-arrow"/>
+  <line x1="645" y1="295" x2="645" y2="340" stroke="#d63031" stroke-width="1" fill="none" stroke-dasharray="3,3"/>
+  <line x1="600" y1="340" x2="645" y2="340" stroke="#d63031" stroke-width="1" fill="none"/>
+
+  <!-- Legend -->
+  <line x1="30" y1="385" x2="60" y2="385" class="guard-arrow"/>
+  <text x="65" y="389" class="sublabel">success path</text>
+  <line x1="160" y1="385" x2="190" y2="385" class="fail-arrow"/>
+  <text x="195" y="389" class="sublabel">failure path</text>
+</svg>
