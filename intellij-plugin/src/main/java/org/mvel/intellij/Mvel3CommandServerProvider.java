@@ -5,28 +5,28 @@ import com.intellij.openapi.extensions.PluginId;
 import com.redhat.devtools.lsp4ij.server.ProcessStreamConnectionProvider;
 
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
 
 public class Mvel3CommandServerProvider extends ProcessStreamConnectionProvider {
 
-    private static final String SERVER_JAR_NAME =
+    static final String SERVER_JAR_NAME =
         "mvel3-lsp-server-jar-with-dependencies.jar";
 
     public Mvel3CommandServerProvider() {
         Mvel3SettingsState settings = Mvel3SettingsState.getInstance();
         String javaHome = settings != null ? settings.javaHome : "";
         String envJavaHome = System.getenv("JAVA_HOME");
-        String javaExe = JavaResolver.resolve(javaHome, envJavaHome);
-
         Path serverJar = findServerJar();
-        List<String> commands = Arrays.asList(
-            javaExe, "-jar", serverJar.toString()
-        );
-        super.setCommands(commands);
+        super.setCommands(buildCommands(javaHome, envJavaHome, serverJar));
     }
 
-    private static Path findServerJar() {
+    static List<String> buildCommands(String javaHome, String envJavaHome,
+                                      Path serverJar) {
+        String javaExe = JavaResolver.resolve(javaHome, envJavaHome);
+        return List.of(javaExe, "-jar", serverJar.toString());
+    }
+
+    static Path findServerJar() {
         var plugin = PluginManagerCore.getPlugin(
             PluginId.getId("org.mvel.intellij"));
         if (plugin == null) {

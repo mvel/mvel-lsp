@@ -125,7 +125,7 @@ public class Mvel3SettingsConfigurable implements Configurable {
         s.sourcePath.forEach(p -> sourcePathModel.addRow(new Object[]{p}));
     }
 
-    private static List<String> getTableEntries(DefaultTableModel model) {
+    static List<String> getTableEntries(DefaultTableModel model) {
         List<String> entries = new ArrayList<>();
         for (int i = 0; i < model.getRowCount(); i++) {
             String val = (String) model.getValueAt(i, 0);
