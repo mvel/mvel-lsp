@@ -14,7 +14,10 @@ public class Mvel3LanguageClient extends LanguageClientImpl {
 
     @Override
     protected Object createSettings() {
-        Mvel3SettingsState s = Mvel3SettingsState.getInstance();
+        return buildSettings(Mvel3SettingsState.getInstance());
+    }
+
+    static Object buildSettings(Mvel3SettingsState s) {
         if (s == null) {
             return Mvel3InitOptions.build("", true, List.of(), List.of());
         }
