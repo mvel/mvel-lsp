@@ -40,7 +40,7 @@ suite('Developer workflow test', () => {
 			await vscode.workspace.applyEdit(edit);
 		}
 
-		const postRenameDiag = vscode.languages.getDiagnostics(docUri);
+		const postRenameDiag = await waitForDiagnostics(docUri, (d) => d.length === 0, 15000);
 		assert.strictEqual(postRenameDiag.length, 0, 'Expected no diagnostics after rename');
 
 		await doc.save();

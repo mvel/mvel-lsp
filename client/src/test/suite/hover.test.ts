@@ -28,8 +28,9 @@ suite('Hover tests', () => {
 	test('Hover on whitespace returns empty', async () => {
 		const docUri = getDocUri('types.mvel');
 		await activate(docUri);
+		// Line 1 is a blank line in types.mvel
 		const hovers = await vscode.commands.executeCommand<vscode.Hover[]>(
-			'vscode.executeHoverProvider', docUri, new vscode.Position(0, 0)
+			'vscode.executeHoverProvider', docUri, new vscode.Position(1, 0)
 		);
 		assert.ok(!hovers || hovers.length === 0 || hovers.every(h => h.contents.length === 0),
 			'Expected no hover content on whitespace');

@@ -55,9 +55,6 @@ async function testCompletion(
 ) {
 	await activate(docUri);
 
-	// Wait a bit more to ensure server is fully ready
-	await new Promise(resolve => setTimeout(resolve, 1000));
-
 	// Executing the command `vscode.executeCompletionItemProvider` to simulate triggering completion
 	const actualCompletionList = (await vscode.commands.executeCommand(
 		'vscode.executeCompletionItemProvider',

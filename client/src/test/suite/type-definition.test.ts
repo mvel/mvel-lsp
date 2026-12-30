@@ -9,7 +9,7 @@ suite('Type definition tests', () => {
 		const docUri = getDocUri('types.mvel');
 		await activate(docUri);
 		const locations = await waitForResult<vscode.Location[]>(
-			'vscode.executeTypeDefinitionProvider', [docUri, new vscode.Position(8, 24)]
+			'vscode.executeTypeDefinitionProvider', [docUri, new vscode.Position(8, 25)]
 		);
 		assert.ok(locations.length > 0, 'Expected type definition for typed field');
 	}).timeout(timeout);

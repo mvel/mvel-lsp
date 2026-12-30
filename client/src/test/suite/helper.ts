@@ -1,15 +1,12 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 
-export let doc: vscode.TextDocument;
-export let editor: vscode.TextEditor;
-
 export async function activate(docUri: vscode.Uri) {
 	const ext = vscode.extensions.getExtension('mvel.vscode-extension-mvel3-editor')!;
 	const { ready } = await ext.activate();
 	await ready;
-	doc = await vscode.workspace.openTextDocument(docUri);
-	editor = await vscode.window.showTextDocument(doc);
+	const doc = await vscode.workspace.openTextDocument(docUri);
+	await vscode.window.showTextDocument(doc);
 }
 
 export async function waitForDiagnostics(
@@ -45,6 +42,10 @@ export async function waitForResult<T>(
 			return result;
 		}
 		await sleep(100);
+	}
+	const final = await vscode.commands.executeCommand<T>(command, ...args);
+	if (predicate(final)) {
+		return final;
 	}
 	throw new Error(`waitForResult(${command}) timed out after ${timeout}ms`);
 }
