@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; }
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #1a1a2e; }
+    .sublabel { font-size: 10px; fill: #666; }
+    .count { font-size: 12px; font-weight: 600; fill: #1a1a2e; }
+    .area { font-size: 10px; fill: white; font-weight: 600; }
+  </style>
+
+  <text x="360" y="28" text-anchor="middle" class="title">Acceptance Criteria → Test Coverage</text>
+
+  <!-- Seven acceptance areas as columns -->
+  <!-- 1. Plugin loads -->
+  <rect x="20" y="45" width="90" height="40" rx="5" fill="#3b82f6"/>
+  <text x="65" y="62" text-anchor="middle" class="area">1. Plugin</text>
+  <text x="65" y="75" text-anchor="middle" class="area">loads</text>
+  <line x1="65" y1="85" x2="65" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="10" y="105" width="110" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="65" y="122" text-anchor="middle" class="label">PluginXml</text>
+  <text x="65" y="135" text-anchor="middle" class="label">ValidationTest</text>
+  <text x="65" y="152" text-anchor="middle" class="count">10 tests</text>
+
+  <!-- 2. TextMate -->
+  <rect x="122" y="45" width="90" height="40" rx="5" fill="#3b82f6"/>
+  <text x="167" y="62" text-anchor="middle" class="area">2. TextMate</text>
+  <text x="167" y="75" text-anchor="middle" class="area">activates</text>
+  <line x1="167" y1="85" x2="167" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="122" y="105" width="90" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="167" y="122" text-anchor="middle" class="label">TextMate</text>
+  <text x="167" y="135" text-anchor="middle" class="label">GrammarTest</text>
+  <text x="167" y="152" text-anchor="middle" class="count">5 tests</text>
+
+  <!-- 3. Server launches -->
+  <rect x="224" y="45" width="90" height="40" rx="5" fill="#3b82f6"/>
+  <text x="269" y="62" text-anchor="middle" class="area">3. Server</text>
+  <text x="269" y="75" text-anchor="middle" class="area">launches</text>
+  <line x1="269" y1="85" x2="249" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+  <line x1="269" y1="85" x2="289" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="214" y="105" width="70" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="249" y="122" text-anchor="middle" class="label">Java</text>
+  <text x="249" y="135" text-anchor="middle" class="label">Resolver</text>
+  <text x="249" y="152" text-anchor="middle" class="count">11</text>
+  <rect x="289" y="105" width="70" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="324" y="122" text-anchor="middle" class="label">Command</text>
+  <text x="324" y="135" text-anchor="middle" class="label">Provider</text>
+  <text x="324" y="152" text-anchor="middle" class="count">6</text>
+
+  <!-- 4. LSP features -->
+  <rect x="371" y="45" width="90" height="40" rx="5" fill="#3b82f6"/>
+  <text x="416" y="62" text-anchor="middle" class="area">4. LSP</text>
+  <text x="416" y="75" text-anchor="middle" class="area">features</text>
+  <line x1="416" y1="85" x2="396" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+  <line x1="416" y1="85" x2="436" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="366" y="105" width="60" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="396" y="122" text-anchor="middle" class="label">Init</text>
+  <text x="396" y="135" text-anchor="middle" class="label">Options</text>
+  <text x="396" y="152" text-anchor="middle" class="count">6</text>
+  <rect x="431" y="105" width="60" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="461" y="122" text-anchor="middle" class="label">Lang</text>
+  <text x="461" y="135" text-anchor="middle" class="label">Client</text>
+  <text x="461" y="152" text-anchor="middle" class="count">3</text>
+
+  <!-- 5. Settings round-trip -->
+  <rect x="503" y="45" width="90" height="40" rx="5" fill="#3b82f6"/>
+  <text x="548" y="62" text-anchor="middle" class="area">5. Settings</text>
+  <text x="548" y="75" text-anchor="middle" class="area">round-trip</text>
+  <line x1="548" y1="85" x2="528" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+  <line x1="548" y1="85" x2="568" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="498" y="105" width="60" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="528" y="122" text-anchor="middle" class="label">Settings</text>
+  <text x="528" y="135" text-anchor="middle" class="label">State</text>
+  <text x="528" y="152" text-anchor="middle" class="count">10</text>
+  <rect x="563" y="105" width="60" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="593" y="122" text-anchor="middle" class="label">Config</text>
+  <text x="593" y="135" text-anchor="middle" class="label">urable</text>
+  <text x="593" y="152" text-anchor="middle" class="count">6</text>
+
+  <!-- 6+7. Error paths + Build -->
+  <rect x="635" y="45" width="75" height="40" rx="5" fill="#3b82f6"/>
+  <text x="672" y="62" text-anchor="middle" class="area">6. Build</text>
+  <text x="672" y="75" text-anchor="middle" class="area">pipeline</text>
+  <line x1="672" y1="85" x2="672" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="635" y="105" width="75" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="672" y="122" text-anchor="middle" class="label">Build</text>
+  <text x="672" y="135" text-anchor="middle" class="label">Verification</text>
+  <text x="672" y="152" text-anchor="middle" class="count">5</text>
+
+  <!-- Bottom: the key insight -->
+  <rect x="20" y="185" width="690" height="45" rx="6" fill="#f0fdf4" stroke="#22c55e" stroke-width="1"/>
+  <text x="360" y="207" text-anchor="middle" class="label" font-weight="600">All tests run as plain JUnit 5 — no IntelliJ platform harness needed</text>
+  <text x="360" y="222" text-anchor="middle" class="sublabel">3 seconds total execution vs. 30+ seconds per class with BasePlatformTestCase</text>
+
+  <!-- Production changes row -->
+  <text x="360" y="260" text-anchor="middle" class="title">Production Refactoring: 3 Extractions</text>
+
+  <rect x="60" y="275" width="180" height="50" rx="5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="150" y="295" text-anchor="middle" class="label">buildCommands()</text>
+  <text x="150" y="310" text-anchor="middle" class="sublabel">private → static package</text>
+
+  <rect x="270" y="275" width="180" height="50" rx="5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="360" y="295" text-anchor="middle" class="label">buildSettings()</text>
+  <text x="360" y="310" text-anchor="middle" class="sublabel">inline → static package</text>
+
+  <rect x="480" y="275" width="180" height="50" rx="5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="570" y="295" text-anchor="middle" class="label">getTableEntries()</text>
+  <text x="570" y="310" text-anchor="middle" class="sublabel">private → package</text>
+
+  <text x="360" y="355" text-anchor="middle" class="sublabel">Zero behavioral change — identical call sites, identical runtime behavior</text>
+</svg>

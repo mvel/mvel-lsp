@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', sans-serif; }
+    .title { font-size: 14px; font-weight: 600; fill: #1a1a2e; }
+    .label { font-size: 11px; fill: #1a1a2e; }
+    .sublabel { font-size: 10px; fill: #666; }
+    .arrow { stroke: #4a5568; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#4a5568"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="30" text-anchor="middle" class="title">Before: Platform-Coupled Classes</text>
+
+  <!-- Before: monolithic boxes -->
+  <rect x="40" y="50" width="200" height="130" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="140" y="72" text-anchor="middle" class="label" font-weight="600">CommandServerProvider</text>
+  <line x1="60" y1="82" x2="220" y2="82" stroke="#ef4444" stroke-width="0.5"/>
+  <text x="60" y="100" class="sublabel">constructor()</text>
+  <text x="70" y="115" class="sublabel" fill="#999">↳ getInstance()</text>
+  <text x="70" y="130" class="sublabel" fill="#999">↳ System.getenv()</text>
+  <text x="70" y="145" class="sublabel" fill="#999">↳ JavaResolver.resolve()</text>
+  <text x="70" y="160" class="sublabel" fill="#999">↳ findServerJar()</text>
+  <text x="70" y="175" class="sublabel" fill="#999">↳ setCommands()</text>
+
+  <rect x="260" y="50" width="200" height="100" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="360" y="72" text-anchor="middle" class="label" font-weight="600">LanguageClient</text>
+  <line x1="280" y1="82" x2="440" y2="82" stroke="#ef4444" stroke-width="0.5"/>
+  <text x="280" y="100" class="sublabel">createSettings()</text>
+  <text x="290" y="115" class="sublabel" fill="#999">↳ getInstance()</text>
+  <text x="290" y="130" class="sublabel" fill="#999">↳ Mvel3InitOptions.build()</text>
+  <text x="290" y="145" class="sublabel" fill="#999">↳ null fallback</text>
+
+  <rect x="480" y="50" width="200" height="85" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="580" y="72" text-anchor="middle" class="label" font-weight="600">SettingsConfigurable</text>
+  <line x1="500" y1="82" x2="660" y2="82" stroke="#ef4444" stroke-width="0.5"/>
+  <text x="500" y="100" class="sublabel">getTableEntries()</text>
+  <text x="510" y="115" class="sublabel" fill="#999">private static</text>
+  <text x="510" y="130" class="sublabel" fill="#999">↳ filter blanks/nulls</text>
+
+  <!-- Divider -->
+  <text x="360" y="220" text-anchor="middle" class="title">After: Extracted Pure Logic</text>
+
+  <!-- After: separated boxes -->
+  <rect x="40" y="240" width="145" height="70" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="112" y="262" text-anchor="middle" class="label" font-weight="600">buildCommands()</text>
+  <text x="55" y="280" class="sublabel">static, package-visible</text>
+  <text x="55" y="295" class="sublabel">no platform deps</text>
+
+  <rect x="200" y="240" width="105" height="70" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4"/>
+  <text x="252" y="262" text-anchor="middle" class="label" font-weight="600">constructor</text>
+  <text x="215" y="280" class="sublabel" fill="#999">getInstance()</text>
+  <text x="215" y="295" class="sublabel" fill="#999">delegates to ↓</text>
+  <path d="M252,310 L112,310 L112,310" class="arrow" stroke-dasharray="3"/>
+
+  <rect x="330" y="240" width="145" height="70" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="402" y="262" text-anchor="middle" class="label" font-weight="600">buildSettings()</text>
+  <text x="345" y="280" class="sublabel">static, package-visible</text>
+  <text x="345" y="295" class="sublabel">no platform deps</text>
+
+  <rect x="500" y="240" width="175" height="70" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="587" y="262" text-anchor="middle" class="label" font-weight="600">getTableEntries()</text>
+  <text x="515" y="280" class="sublabel">static, package-visible</text>
+  <text x="515" y="295" class="sublabel">no platform deps</text>
+
+  <!-- Legend -->
+  <rect x="40" y="340" width="16" height="16" rx="3" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
+  <text x="62" y="353" class="sublabel">Testable with plain JUnit 5</text>
+  <rect x="230" y="340" width="16" height="16" rx="3" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
+  <text x="252" y="353" class="sublabel">Requires IntelliJ platform</text>
+</svg>
