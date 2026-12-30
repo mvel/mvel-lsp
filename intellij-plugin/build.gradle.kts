@@ -30,6 +30,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    systemProperty("mvel3.test.serverJar",
+        serverJar.asFile.absolutePath)
 }
 
 val serverJar = layout.projectDirectory.file("../mvel3-lsp-server/target/mvel3-lsp-server-jar-with-dependencies.jar")
