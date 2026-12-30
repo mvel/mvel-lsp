@@ -1,12 +1,5 @@
 package org.mvel3.lsp.server;
 
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
-
 import com.google.gson.JsonParser;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionParams;
@@ -34,6 +27,13 @@ import org.eclipse.lsp4j.VersionedTextDocumentIdentifier;
 import org.eclipse.lsp4j.services.LanguageClient;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -222,6 +222,23 @@ class RobustnessTest {
 
             assertServerHealthy(service);
         }
+
+        @Test
+        void didChangeWithEmptyContentChanges_doesNotCrash() {
+            Mvel3LspServer          server  = createServer();
+            Mvel3LspDocumentService service = server.getTextDocumentService();
+            String                  uri     = "file:///test.mvel";
+            open(service, uri, SIMPLE_SCRIPT);
+
+            assertThatCode(() -> service.didChange(new DidChangeTextDocumentParams(
+                    new VersionedTextDocumentIdentifier(uri, 2),
+                    List.of())))
+                    .doesNotThrowAnyException();
+
+            assertServerHealthy(service);
+        }
+
+
     }
 
     // ---- invalid input -------------------------------------------------------------------
