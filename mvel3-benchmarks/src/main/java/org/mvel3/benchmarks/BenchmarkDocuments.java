@@ -4,8 +4,8 @@ import org.eclipse.lsp4j.Position;
 import org.mvel3.completion.ProjectClasses;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -61,9 +61,37 @@ public final class BenchmarkDocuments {
         }
     }
 
+    private static Path sourcesDir;
+
     public static ProjectClasses createProjectClasses() {
-        Path sourcesDir = resolveResourceDir("benchmark-sources");
+        if (sourcesDir == null) {
+            sourcesDir = extractSources();
+        }
         return new ProjectClasses(List.of(sourcesDir), List.of());
+    }
+
+    private static Path extractSources() {
+        try {
+            Path tempDir = Files.createTempDirectory("mvel-bench-sources");
+            tempDir.toFile().deleteOnExit();
+            String[] files = {
+                "org/mvel3/domain/Person.java",
+                "org/mvel3/domain/Address.java"
+            };
+            for (String file : files) {
+                Path target = tempDir.resolve(file);
+                Files.createDirectories(target.getParent());
+                try (InputStream in = BenchmarkDocuments.class.getClassLoader()
+                        .getResourceAsStream("benchmark-sources/" + file)) {
+                    if (in != null) {
+                        Files.copy(in, target);
+                    }
+                }
+            }
+            return tempDir;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public static Position caretPositionInMiddle(String text) {
@@ -81,12 +109,5 @@ public final class BenchmarkDocuments {
         return new Position(line, offset - lineStart);
     }
 
-    private static Path resolveResourceDir(String name) {
-        try {
-            return Path.of(BenchmarkDocuments.class.getClassLoader()
-                    .getResource(name).toURI());
-        } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
-        }
-    }
+
 }
