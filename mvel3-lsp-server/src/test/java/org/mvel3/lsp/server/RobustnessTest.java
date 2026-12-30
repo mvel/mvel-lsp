@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import com.google.gson.JsonParser;
+import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionParams;
 import org.eclipse.lsp4j.DefinitionParams;
 import org.eclipse.lsp4j.DidChangeTextDocumentParams;
@@ -237,8 +238,17 @@ class RobustnessTest {
         @Test
         void completionOnUnknownUri_doesNotCrash() {
             Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
-            safeGet(service.completion(completionAt("file:///unknown.mvel", 0, 0)));
+            var result = safeGet(service.completion(completionAt("file:///unknown.mvel", 0, 0)));
+            assertThat(result).isNotNull();
             assertServerHealthy(service);
+        }
+
+        @Test
+        void resolveCompletionItemWithNoDocumentData() {
+            Mvel3LspDocumentService service = serverWithDocument("file:///known.mvel", SIMPLE_SCRIPT).getTextDocumentService();
+            CompletionItem item = new CompletionItem("test");
+            var result = safeGet(service.resolveCompletionItem(item));
+            assertThat(result).isNotNull();
         }
 
         @Test
