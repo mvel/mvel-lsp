@@ -54,8 +54,6 @@ class BuildVerificationTest {
     @Test
     void plugin_jar_contains_plugin_xml() throws IOException {
         Path pluginJar = findPluginJar();
-        if (pluginJar == null) return;
-
         try (var jarFs = java.nio.file.FileSystems.newFileSystem(pluginJar)) {
             Path pluginXml = jarFs.getPath("META-INF/plugin.xml");
             assertTrue(Files.exists(pluginXml),
@@ -66,8 +64,6 @@ class BuildVerificationTest {
     @Test
     void plugin_jar_contains_icon() throws IOException {
         Path pluginJar = findPluginJar();
-        if (pluginJar == null) return;
-
         try (var jarFs = java.nio.file.FileSystems.newFileSystem(pluginJar)) {
             Path icon = jarFs.getPath("icons/mvel.svg");
             assertTrue(Files.exists(icon),
@@ -78,8 +74,6 @@ class BuildVerificationTest {
     @Test
     void textmate_grammar_resource_in_plugin_jar() throws IOException {
         Path pluginJar = findPluginJar();
-        if (pluginJar == null) return;
-
         try (var jarFs = java.nio.file.FileSystems.newFileSystem(pluginJar)) {
             Path grammar = jarFs.getPath(
                 "textmate/syntaxes/mvel3.tmLanguage.json");

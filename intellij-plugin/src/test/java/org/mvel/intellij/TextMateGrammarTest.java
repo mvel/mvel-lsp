@@ -1,7 +1,6 @@
 package org.mvel.intellij;
 
 import com.google.gson.JsonParser;
-import com.google.gson.JsonSyntaxException;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

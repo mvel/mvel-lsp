@@ -1,6 +1,5 @@
 package org.mvel.intellij;
 
-import com.intellij.util.xmlb.XmlSerializerUtil;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
