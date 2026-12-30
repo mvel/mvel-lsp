@@ -91,8 +91,8 @@ jobs:
         working-directory: ./client
         if: runner.os == 'Windows'
 
-      ## Skipped: VS Code fails to launch on macOS (Electron ENOENT). See https://github.com/mvel/mvel-lsp/issues/12
+      ## @vscode/test-electron 4.0.0 fixes the Electron binary issue on macOS (#12)
       - name: Extension E2E Test for MacOS
         run: GHA_JAVA_HOME=$JAVA_HOME npm test
         working-directory: ./client
-        if: false # runner.os == 'macOS'
+        if: runner.os == 'macOS'
