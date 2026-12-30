@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" font-family="system-ui, -apple-system, sans-serif">
+  <!-- Title -->
+  <text x="300" y="24" text-anchor="middle" font-size="14" font-weight="600" fill="#222">Latency Scaling: 10 → 100 Lines</text>
+
+  <!-- Y axis -->
+  <line x1="80" y1="50" x2="80" y2="270" stroke="#ccc" stroke-width="1"/>
+  <text x="40" y="165" text-anchor="middle" font-size="11" fill="#666" transform="rotate(-90, 40, 165)">ms/op</text>
+
+  <!-- Y labels -->
+  <text x="72" y="270" text-anchor="end" font-size="10" fill="#888">0</text>
+  <text x="72" y="214" text-anchor="end" font-size="10" fill="#888">5</text>
+  <text x="72" y="158" text-anchor="end" font-size="10" fill="#888">10</text>
+  <text x="72" y="102" text-anchor="end" font-size="10" fill="#888">20</text>
+  <text x="72" y="50" text-anchor="end" font-size="10" fill="#888">30</text>
+
+  <!-- Grid lines -->
+  <line x1="80" y1="214" x2="560" y2="214" stroke="#eee" stroke-width="1"/>
+  <line x1="80" y1="158" x2="560" y2="158" stroke="#eee" stroke-width="1"/>
+  <line x1="80" y1="102" x2="560" y2="102" stroke="#eee" stroke-width="1"/>
+
+  <!-- X axis -->
+  <line x1="80" y1="270" x2="560" y2="270" stroke="#ccc" stroke-width="1"/>
+
+  <!-- Bar groups - 10 lines -->
+  <text x="195" y="290" text-anchor="middle" font-size="11" fill="#666">10 lines</text>
+
+  <!-- Completion 10: 0.12ms → ~1px, show min bar -->
+  <rect x="110" y="269" width="30" height="1" rx="2" fill="#f9ab00"/>
+  <text x="125" y="265" text-anchor="middle" font-size="9" fill="#e37400">0.12</text>
+
+  <!-- Syntax 10: 0.05ms -->
+  <rect x="145" y="269.5" width="30" height="0.5" rx="2" fill="#34a853"/>
+  <text x="160" y="265" text-anchor="middle" font-size="9" fill="#137333">0.05</text>
+
+  <!-- Type 10: 16.1ms -->
+  <rect x="180" y="162" width="30" height="108" rx="2" fill="#ea4335"/>
+  <text x="195" y="157" text-anchor="middle" font-size="9" fill="#c5221f">16.1</text>
+
+  <!-- Hover 10: 0.2ms -->
+  <rect x="215" y="268" width="30" height="2" rx="2" fill="#4285f4"/>
+  <text x="230" y="264" text-anchor="middle" font-size="9" fill="#1a73e8">0.2</text>
+
+  <!-- Defn 10: 0.21ms -->
+  <rect x="250" y="268" width="30" height="2" rx="2" fill="#9334e6"/>
+  <text x="265" y="264" text-anchor="middle" font-size="9" fill="#7627bb">0.21</text>
+
+  <!-- Bar groups - 100 lines -->
+  <text x="425" y="290" text-anchor="middle" font-size="11" fill="#666">100 lines</text>
+
+  <!-- Completion 100: 3.77ms -->
+  <rect x="340" y="244" width="30" height="26" rx="2" fill="#f9ab00"/>
+  <text x="355" y="239" text-anchor="middle" font-size="9" fill="#e37400">3.77</text>
+
+  <!-- Syntax 100: 0.84ms -->
+  <rect x="375" y="264" width="30" height="6" rx="2" fill="#34a853"/>
+  <text x="390" y="259" text-anchor="middle" font-size="9" fill="#137333">0.84</text>
+
+  <!-- Type 100: 27.75ms -->
+  <rect x="410" y="78" width="30" height="192" rx="2" fill="#ea4335"/>
+  <text x="425" y="73" text-anchor="middle" font-size="9" fill="#c5221f">27.75</text>
+
+  <!-- Hover 100: 2.2ms -->
+  <rect x="445" y="254" width="30" height="16" rx="2" fill="#4285f4"/>
+  <text x="460" y="249" text-anchor="middle" font-size="9" fill="#1a73e8">2.2</text>
+
+  <!-- Defn 100: 2.2ms -->
+  <rect x="480" y="254" width="30" height="16" rx="2" fill="#9334e6"/>
+  <text x="495" y="249" text-anchor="middle" font-size="9" fill="#7627bb">2.2</text>
+
+  <!-- Legend -->
+  <rect x="100" y="305" width="10" height="10" rx="2" fill="#f9ab00"/>
+  <text x="115" y="314" font-size="10" fill="#555">Completion</text>
+  <rect x="185" y="305" width="10" height="10" rx="2" fill="#34a853"/>
+  <text x="200" y="314" font-size="10" fill="#555">Syntax</text>
+  <rect x="250" y="305" width="10" height="10" rx="2" fill="#ea4335"/>
+  <text x="265" y="314" font-size="10" fill="#555">TypeErrors</text>
+  <rect x="345" y="305" width="10" height="10" rx="2" fill="#4285f4"/>
+  <text x="360" y="314" font-size="10" fill="#555">Hover</text>
+  <rect x="405" y="305" width="10" height="10" rx="2" fill="#9334e6"/>
+  <text x="420" y="314" font-size="10" fill="#555">Definition</text>
+</svg>
