@@ -43,6 +43,5 @@ suite('Developer workflow test', () => {
 		const postRenameDiag = await waitForDiagnostics(docUri, (d) => d.length === 0, 15000);
 		assert.strictEqual(postRenameDiag.length, 0, 'Expected no diagnostics after rename');
 
-		await doc.save();
 	}).timeout(timeout);
 });
