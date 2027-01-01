@@ -38,6 +38,9 @@
           "include": "#keywords"
         },
         {
+          "include": "#built-in-functions"
+        },
+        {
           "include": "#named-operators"
         },
         {
@@ -306,6 +309,11 @@
           "name": "keyword.control.mvel3"
         },
         {
+          "comment": "'match' is a keyword before '(', and a name anywhere else",
+          "match": "(?<![.\\p{L}\\p{N}_$])match(?=\\s*\\()",
+          "name": "keyword.control.mvel3"
+        },
+        {
           "comment": "'with' is a statement before its target, and a name anywhere else",
           "match": "(?<![.\\p{L}\\p{N}_$])with(?=\\s*\\()",
           "name": "keyword.control.mvel3"
@@ -317,6 +325,11 @@
         },
         {
           "match": "(?<![.\\p{L}\\p{N}_$])when(?=\\s+[\\p{L}\\p{N}_$\"\\'(\\[{])",
+          "name": "keyword.control.mvel3"
+        },
+        {
+          "comment": "'where' is a guard clause keyword in match expressions",
+          "match": "(?<![.\\p{L}\\p{N}_$])where(?=\\s+[\\p{L}\\p{N}_$\"\\'(\\[{])",
           "name": "keyword.control.mvel3"
         },
         {
@@ -350,6 +363,11 @@
           "name": "keyword.other.mvel3"
         }
       ]
+    },
+    "built-in-functions": {
+      "comment": "Functions that are part of the MVEL language, not user-defined",
+      "match": "(?<![.\\p{L}\\p{N}_$])(?:prefix|matches)(?=\\s*\\()",
+      "name": "support.function.mvel3"
     },
     "named-operators": {
       "comment": "Words that are operators between two values, and names anywhere else: list.contains(x), int step = 1",

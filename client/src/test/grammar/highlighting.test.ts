@@ -203,6 +203,22 @@ suite('Highlighting: what MVEL 3 adds', () => {
 		await assertNoScope('var all = hospital./*/name;', 'name', 'comment');
 	});
 
+	test('match expression keywords and built-in functions', async () => {
+		await assertScope('match(event) { status: "active" }', 'match', 'keyword.control');
+		await assertScope('match (event) { level: 5 }', 'match', 'keyword.control');
+		await assertScope('match(event) { temp: 100 where temp > 50 }', 'where', 'keyword.control');
+		await assertScope('match(event) { name: { prefix("high") } }', 'prefix', 'support.function');
+		await assertScope('match(event) { code: { matches("[A-Z]+") } }', 'matches', 'support.function');
+		// binary operator form of matches is still a named operator
+		await assertScope('if (name matches "A.*") { }', 'matches', 'keyword.operator.word');
+		// match without ( is a name, not a keyword
+		await assertNoScope('var match = true;', 'match', 'keyword.control');
+		// where without a following expression is a name, not a keyword
+		await assertNoScope('var where = "here";', 'where', 'keyword.control');
+		// prefix without ( is a name, not a built-in function
+		await assertNoScope('var prefix = "pre";', 'prefix', 'support.function');
+	});
+
 	test('List, map and tuple literals keep what is in them', async () => {
 		await assertScope('var ages = ["ann": 41, "bob": 7];', 'ann', 'string.quoted.double');
 		await assertScope('var ages = ["ann": 41, "bob": 7];', '41', 'constant.numeric');
