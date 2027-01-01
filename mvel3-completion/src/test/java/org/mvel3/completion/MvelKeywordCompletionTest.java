@@ -28,7 +28,7 @@ class MvelKeywordCompletionTest {
     void statementStart_offersMvelStatements() {
         List<String> labels = labelsAt(inClinic("<caret>"));
 
-        assertThat(labels).contains("modify", "with");
+        assertThat(labels).contains("modify", "with", "match");
         assertThat(labels).contains("var", "if", "for", "return");
     }
 

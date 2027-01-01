@@ -1,17 +1,11 @@
 package org.mvel3.completion;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-
 import com.github.javaparser.resolution.TypeSolver;
 import com.vmware.antlr4c3.CodeCompletionCore;
 import org.eclipse.lsp4j.CompletionItem;
 import org.eclipse.lsp4j.CompletionItemKind;
-import org.eclipse.lsp4j.InsertTextFormat;
 import org.eclipse.lsp4j.CompletionList;
+import org.eclipse.lsp4j.InsertTextFormat;
 import org.eclipse.lsp4j.MarkupContent;
 import org.eclipse.lsp4j.MarkupKind;
 import org.eclipse.lsp4j.Position;
@@ -23,6 +17,12 @@ import org.mvel3.parser.antlr4.Mvel3Lexer;
 import org.mvel3.parser.antlr4.Mvel3Parser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * Code completion for an MVEL3 document.
@@ -224,6 +224,11 @@ public class Mvel3CompletionHelper {
     // ---- words: keywords, literals, operators, types, properties of a with/modify target ----------------
 
     private List<CompletionItem> words(String text, CaretContext caret, ImportableTypes importable) {
+        CaretContext.MatchPosition matchPos = caret.matchPosition();
+        if (matchPos != null) {
+            return matchPatternCompletions(matchPos);
+        }
+
         Map<String, CompletionItem> items = new LinkedHashMap<>();
 
         TargetBlock block = caret.targetBlock();
@@ -255,6 +260,10 @@ public class Mvel3CompletionHelper {
                 if (allCandidates.stream().anyMatch(candidates -> candidates.tokens.containsKey(keyword))) {
                     result.add(blockSnippet(Tokens.keywordText(keyword)));
                 }
+            }
+            if (allCandidates.stream().anyMatch(candidates -> candidates.tokens.containsKey(Mvel3Lexer.MODIFY))) {
+                result.add(createCompletionItem("match", CompletionItemKind.Keyword));
+                result.add(matchSnippet());
             }
         }
         if (types) {
@@ -411,6 +420,31 @@ public class Mvel3CompletionHelper {
         item.setDetail(keyword.equals("modify") ? "Change properties and tell the engine" : "Change properties");
         return item;
     }
+
+    private static CompletionItem matchSnippet() {
+        CompletionItem item = createCompletionItem("match (target) { }", CompletionItemKind.Snippet);
+        item.setInsertTextFormat(InsertTextFormat.Snippet);
+        item.setInsertText("match (${1:target}) {\n\t{${2:field}: ${3:value}}$0\n}");
+        item.setFilterText("match");
+        item.setSortText("match ");
+        item.setDetail("Structural pattern matching");
+        return item;
+    }
+
+    private static List<CompletionItem> matchPatternCompletions(CaretContext.MatchPosition position) {
+        List<CompletionItem> items = new ArrayList<>();
+        switch (position) {
+            case FIELD_VALUE -> {
+                items.add(createCompletionItem("prefix", CompletionItemKind.Keyword));
+                items.add(createCompletionItem("matches", CompletionItemKind.Keyword));
+            }
+            case AFTER_PATTERN -> {
+                items.add(createCompletionItem("where", CompletionItemKind.Keyword));
+            }
+        }
+        return items;
+    }
+
 
     // ---- items --------------------------------------------------------------------------
 

@@ -10,3 +10,4 @@
 | [2026-12-30-mdp07-testing-without-the-ide.md](2026-12-30-mdp07-testing-without-the-ide.md) | 2026-12-30 | Testing the IntelliJ plugin without BasePlatformTestCase — extracting pure logic from platform-coupled classes |
 | [2026-12-30-mdp08-ci-editor-test-gate.md](2026-12-30-mdp08-ci-editor-test-gate.md) | 2026-12-30 | Maven editor-tests profile wires VS Code and IntelliJ test suites into one command; server launch test verifies the LSP initialize handshake |
 | [2026-12-30-mdp09-the-tests-that-tested-nothing.md](2026-12-30-mdp09-the-tests-that-tested-nothing.md) | 2026-12-30 | Root-caused 4 failing E2E tests: test fixtures used type errors MVEL silently coerces via MvelToJava |
+| [2027-01-01-mdp10-teaching-the-lsp-to-see-match-patterns.md](2027-01-01-mdp10-teaching-the-lsp-to-see-match-patterns.md) | 2027-01-01 | How semantic predicates in the ANTLR grammar break code completion, and three fixes for match expression support |

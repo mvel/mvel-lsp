@@ -46,9 +46,12 @@ class OrderAndSnippetsTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"<caret>", "mod<caret>", "wi<caret>"})
-    void aStatement_canBeAWithOrModifyBlock(String statement) {
+    void aStatement_canBeABlockSnippet(String statement) {
         assertThat(snippetsAt(inClinic(statement))).extracting(CompletionItem::getInsertText)
-                .containsExactlyInAnyOrder("modify (${1:target}) {\n\t$0\n}", "with (${1:target}) {\n\t$0\n}");
+                .containsExactlyInAnyOrder(
+                        "modify (${1:target}) {\n\t$0\n}",
+                        "with (${1:target}) {\n\t$0\n}",
+                        "match (${1:target}) {\n\t{${2:field}: ${3:value}}$0\n}");
         assertThat(snippetsAt(inClinic(statement))).allSatisfy(item -> {
             assertThat(item.getKind()).isEqualTo(CompletionItemKind.Snippet);
             assertThat(item.getLabel()).startsWith(item.getFilterText());

@@ -1,9 +1,5 @@
 package org.mvel3.completion;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-
 import com.vmware.antlr4c3.CodeCompletionCore;
 import com.vmware.antlr4c3.CodeCompletionCore.CandidatesCollection;
 import org.antlr.v4.runtime.BaseErrorListener;
@@ -16,7 +12,12 @@ import org.antlr.v4.runtime.Recognizer;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.mvel3.completion.CaretContext.DocumentKind;
+import org.mvel3.parser.antlr4.Mvel3Lexer;
 import org.mvel3.parser.antlr4.Mvel3Parser;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 /**
  * What the grammar allows at the caret: tokens, and the rules that stand for names and types.
@@ -96,13 +97,9 @@ final class GrammarCandidates {
 
     // ---- a shorter walk ---------------------------------------------------------------------------
 
-    /**
-     * A walk that starts at the innermost block or class body around the caret and leaves out
-     * what is complete in it, or null if the document gives no such place.
-     */
     private Walk shortWalk(int startRule) {
-        int caretIndex = caret.caretTokenIndex();
-        Mvel3Parser parser = new Mvel3Parser(caret.tokenStream());
+        int         caretIndex = caret.caretTokenIndex();
+        Mvel3Parser parser     = new Mvel3Parser(caret.tokenStream());
         parser.removeErrorListeners();
         int[] firstError = {Integer.MAX_VALUE};
         parser.addErrorListener(new BaseErrorListener() {
@@ -127,12 +124,12 @@ final class GrammarCandidates {
         }
 
         // the parts of the container that are complete before the caret; all but the last can go
-        int keepFrom = -1;
+        int               keepFrom     = -1;
         ParserRuleContext lastComplete = null;
         for (ParseTree child : container.children) {
             if (isPart(container, child) && child instanceof ParserRuleContext part) {
                 boolean complete = part.stop != null && part.stop.getTokenIndex() < caretIndex
-                        && part.stop.getTokenIndex() < firstError[0];
+                                   && part.stop.getTokenIndex() < firstError[0];
                 if (!complete) {
                     break;
                 }
@@ -140,13 +137,15 @@ final class GrammarCandidates {
             }
         }
         if (lastComplete != null) {
-            keepFrom = lastComplete.start.getTokenIndex();
+            keepFrom = containsPredicatedExpression(lastComplete)
+                       ? lastComplete.stop.getTokenIndex() + 1
+                       : lastComplete.start.getTokenIndex();
         }
 
-        List<Token> all = caret.tokenStream().getTokens();
-        List<Token> kept = new ArrayList<>();
-        boolean braced = !(container instanceof Mvel3Parser.MvelStartContext);
-        int from = braced ? container.start.getTokenIndex() + 1 : container.start.getTokenIndex();
+        List<Token> all    = caret.tokenStream().getTokens();
+        List<Token> kept   = new ArrayList<>();
+        boolean     braced = !(container instanceof Mvel3Parser.MvelStartContext);
+        int         from   = braced ? container.start.getTokenIndex() + 1 : container.start.getTokenIndex();
         if (braced) {
             kept.add(new CommonToken(container.start));
         }
@@ -164,6 +163,21 @@ final class GrammarCandidates {
         tokens.fill();
         return new Walk(tokens, context(container.getRuleIndex(), tokens.get(0)), keptCaretIndex);
     }
+
+    private static boolean containsPredicatedExpression(ParserRuleContext context) {
+        if (context.start != null && context.start.getType() == Mvel3Lexer.MATCH_KW) {
+            return true;
+        }
+        if (context.children != null) {
+            for (ParseTree child : context.children) {
+                if (child instanceof ParserRuleContext childContext && containsPredicatedExpression(childContext)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
 
     /**
      * The innermost block or class body that the caret is in, or the script as a whole. A block

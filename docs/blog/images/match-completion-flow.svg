@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400">
+  <style>
+    text { font-family: -apple-system, system-ui, sans-serif; font-size: 13px; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: 600; }
+    .label { font-size: 11px; fill: #555; }
+    .code { font-family: 'SF Mono', 'Menlo', monospace; font-size: 11px; }
+    .box { rx: 6; ry: 6; }
+    .arrow { stroke: #666; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    .blocked { stroke: #dc3545; stroke-width: 2; stroke-dasharray: 6,3; }
+    .fix { stroke: #28a745; stroke-width: 2; }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#666"/>
+    </marker>
+    <marker id="arrowred" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#dc3545"/>
+    </marker>
+    <marker id="arrowgreen" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="#28a745"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="360" y="28" text-anchor="middle" class="title">How c3 Finds Completion Candidates — and Where match Breaks It</text>
+
+  <!-- Normal path -->
+  <rect x="30" y="50" width="160" height="50" fill="#e8f4fd" stroke="#4a90d9" class="box"/>
+  <text x="110" y="72" text-anchor="middle">Caret position</text>
+  <text x="110" y="88" text-anchor="middle" class="code">patient.&lt;caret&gt;</text>
+
+  <path d="M190,75 L240,75" class="arrow"/>
+
+  <rect x="240" y="50" width="180" height="50" fill="#e8f4fd" stroke="#4a90d9" class="box"/>
+  <text x="330" y="72" text-anchor="middle">shortWalk: find block,</text>
+  <text x="330" y="88" text-anchor="middle">skip complete stmts</text>
+
+  <path d="M420,75 L470,75" class="arrow"/>
+
+  <rect x="470" y="50" width="220" height="50" fill="#e8f4fd" stroke="#4a90d9" class="box"/>
+  <text x="580" y="72" text-anchor="middle">c3 walks grammar from</text>
+  <text x="580" y="88" text-anchor="middle">last stmt → offers tokens</text>
+
+  <!-- The problem -->
+  <text x="30" y="148" class="title" fill="#dc3545">The problem</text>
+
+  <rect x="30" y="160" width="200" height="60" fill="#fde8e8" stroke="#dc3545" class="box"/>
+  <text x="130" y="182" text-anchor="middle" class="code">match(patient) { ... };</text>
+  <text x="130" y="200" text-anchor="middle" class="label">last complete stmt before caret</text>
+
+  <path d="M230,190 L280,190" stroke="#dc3545" stroke-width="2" fill="none" marker-end="url(#arrowred)"/>
+
+  <rect x="280" y="160" width="180" height="60" fill="#fde8e8" stroke="#dc3545" class="box"/>
+  <text x="370" y="182" text-anchor="middle">c3 hits MATCH_KW</text>
+  <text x="370" y="200" text-anchor="middle" class="label">Semantic predicate blocks</text>
+
+  <path d="M460,190 L510,190" stroke="#dc3545" stroke-width="2" fill="none" marker-end="url(#arrowred)"/>
+
+  <rect x="510" y="160" width="180" height="60" fill="#fde8e8" stroke="#dc3545" class="box"/>
+  <text x="600" y="182" text-anchor="middle">No candidates found</text>
+  <text x="600" y="200" text-anchor="middle" class="code">result: []</text>
+
+  <!-- The fix -->
+  <text x="30" y="268" class="title" fill="#28a745">The fix</text>
+
+  <rect x="30" y="280" width="200" height="60" fill="#e8fde8" stroke="#28a745" class="box"/>
+  <text x="130" y="302" text-anchor="middle">Detect MATCH_KW in</text>
+  <text x="130" y="318" text-anchor="middle">last complete stmt</text>
+
+  <path d="M230,310 L280,310" stroke="#28a745" stroke-width="2" fill="none" marker-end="url(#arrowgreen)"/>
+
+  <rect x="280" y="280" width="180" height="60" fill="#e8fde8" stroke="#28a745" class="box"/>
+  <text x="370" y="302" text-anchor="middle">Skip it entirely —</text>
+  <text x="370" y="318" text-anchor="middle">c3 sees only caret</text>
+
+  <path d="M460,310 L510,310" stroke="#28a745" stroke-width="2" fill="none" marker-end="url(#arrowgreen)"/>
+
+  <rect x="510" y="280" width="180" height="60" fill="#e8fde8" stroke="#28a745" class="box"/>
+  <text x="600" y="302" text-anchor="middle">Candidates: all</text>
+  <text x="600" y="318" text-anchor="middle">statement-start tokens</text>
+
+  <!-- Legend -->
+  <line x1="30" y1="375" x2="60" y2="375" stroke="#dc3545" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="65" y="379" class="label">Blocked by predicate</text>
+  <line x1="220" y1="375" x2="250" y2="375" stroke="#28a745" stroke-width="2"/>
+  <text x="255" y="379" class="label">Fixed: skip predicated stmts</text>
+</svg>

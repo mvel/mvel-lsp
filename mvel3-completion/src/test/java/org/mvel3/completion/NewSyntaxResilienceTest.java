@@ -84,7 +84,10 @@ class NewSyntaxResilienceTest {
             // Java 17 to 23
             "var label = switch (patient.age) { case 0 -> \"newborn\"; default -> \"other\"; };",
             "if (patient instanceof Person other) { other.getName(); }",
-            "var note = \"\"\"\n        admitted\n        \"\"\";");
+            "var note = \"\"\"\n        admitted\n        \"\"\";",
+            // structural pattern matching
+            "var result = match(patient) { { name: \"Ann\" } };",
+            "var result = match(patient) { { name: \"Ann\" } where patient.age > 18 };");
     }
 
     @ParameterizedTest
@@ -124,6 +127,7 @@ class NewSyntaxResilienceTest {
             "var known = patient.name in [\"Ann\", \"Bob\"];",
             "modify (patient) { name = \"Ann\"; age = 41; }",
             "var patients = hospital./wards/patients;",
+            "var result = match(patient) { { name: \"Ann\" } };",
     })
     void keywordsAreOfferedAfter(String statement) {
         List<String> labels = labelsAt(inClinic(statement + "\n        <caret>"));

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320">
+  <style>
+    text { font-family: -apple-system, system-ui, sans-serif; font-size: 13px; fill: #1a1a2e; }
+    .title { font-size: 15px; font-weight: 600; }
+    .label { font-size: 11px; fill: #555; }
+    .code { font-family: 'SF Mono', 'Menlo', monospace; font-size: 12px; }
+    .box { rx: 6; ry: 6; }
+  </style>
+
+  <text x="350" y="28" text-anchor="middle" class="title">Brace Classification in match(expr) { { field: value } }</text>
+
+  <!-- The expression with annotations -->
+  <text x="30" y="80" class="code">match</text>
+  <text x="77" y="80" class="code">(</text>
+  <text x="86" y="80" class="code">patient</text>
+  <text x="142" y="80" class="code">)</text>
+  <text x="158" y="80" class="code" fill="#e67e22" font-weight="bold">{</text>
+  <text x="178" y="80" class="code" fill="#2980b9" font-weight="bold">{</text>
+  <text x="198" y="80" class="code">name</text>
+  <text x="233" y="80" class="code">:</text>
+  <text x="248" y="80" class="code">"Ann"</text>
+  <text x="293" y="80" class="code" fill="#2980b9" font-weight="bold">}</text>
+  <text x="318" y="80" class="code" fill="#27ae60">where</text>
+  <text x="365" y="80" class="code">...</text>
+  <text x="393" y="80" class="code" fill="#e67e22" font-weight="bold">}</text>
+
+  <!-- Outer brace annotation -->
+  <path d="M163,90 L163,120 L398,120 L398,90" fill="none" stroke="#e67e22" stroke-width="1.5"/>
+  <line x1="280" y1="120" x2="280" y2="145" stroke="#e67e22" stroke-width="1"/>
+  <rect x="190" y="148" width="180" height="36" fill="#fef3e2" stroke="#e67e22" class="box"/>
+  <text x="280" y="170" text-anchor="middle" fill="#e67e22" font-weight="600">MATCH_OUTER</text>
+
+  <!-- Inner brace annotation -->
+  <path d="M183,90 L183,210 L298,210 L298,90" fill="none" stroke="#2980b9" stroke-width="1.5"/>
+  <line x1="240" y1="210" x2="240" y2="235" stroke="#2980b9" stroke-width="1"/>
+  <rect x="150" y="238" width="180" height="36" fill="#e8f0fd" stroke="#2980b9" class="box"/>
+  <text x="240" y="260" text-anchor="middle" fill="#2980b9" font-weight="600">MATCH_PATTERN</text>
+
+  <!-- Caret positions -->
+  <text x="450" y="80" class="title" fill="#555">Caret positions:</text>
+
+  <!-- Position 1 -->
+  <rect x="450" y="95" width="230" height="40" fill="#e8f0fd" stroke="#2980b9" class="box"/>
+  <text x="455" y="112" class="code" fill="#2980b9">{ name: &lt;caret&gt; }</text>
+  <text x="455" y="128" class="label">→ FIELD_VALUE: offer prefix, matches</text>
+
+  <!-- Position 2 -->
+  <rect x="450" y="148" width="230" height="40" fill="#fef3e2" stroke="#e67e22" class="box"/>
+  <text x="455" y="165" class="code" fill="#e67e22">{ ... } &lt;caret&gt; }</text>
+  <text x="455" y="181" class="label">→ AFTER_PATTERN: offer where</text>
+
+  <!-- Position 3 -->
+  <rect x="450" y="201" width="230" height="40" fill="#f0f0f0" stroke="#888" class="box"/>
+  <text x="455" y="218" class="code" fill="#888">}; &lt;caret&gt;</text>
+  <text x="455" y="234" class="label">→ Normal: all statement keywords</text>
+
+  <!-- Detection rule -->
+  <rect x="30" y="285" width="650" height="28" fill="#f8f8f8" stroke="#ccc" class="box"/>
+  <text x="355" y="304" text-anchor="middle" class="label">
+    classifyBrace() detects MATCH_KW before the ( that precedes the outer { — same pattern as modify/with
+  </text>
+</svg>

@@ -42,15 +42,43 @@ final class CaretContext {
     record ImportPath(boolean isStatic, String qualifier) {
     }
 
+    enum MatchPosition {
+        /**
+         * Inside the inner braces: {@code { field: <here>, ... }}.
+         */
+        FIELD_VALUE,
+        /**
+         * Between the inner and outer closing braces: {@code { ... } <here> }}.
+         */
+        AFTER_PATTERN
+    }
+
+
     private enum BraceKind {
-        /** Statements: a method body, a control-flow block, a lambda body, a class body. */
+        /**
+         * Statements: a method body, a control-flow block, a lambda body, a class body.
+         */
         BLOCK,
-        /** Values or types: an array initializer, an iterable literal, {@code {T}}. */
+        /**
+         * Values or types: an array initializer, an iterable literal, {@code {T}}.
+         */
         VALUE,
-        /** {@code with (target) { ... }} or {@code modify (target) { ... }}. */
+        /**
+         * {@code with (target) { ... }} or {@code modify (target) { ... }}.
+         */
         TARGET_BLOCK,
-        /** {@code target{name = value, ...}}. */
-        COMPACT_WITH
+        /**
+         * {@code target{name = value, ...}}.
+         */
+        COMPACT_WITH,
+        /**
+         * The outer brace of {@code match(expr) { structuralPattern }}.
+         */
+        MATCH_OUTER,
+        /**
+         * The inner brace of a structural pattern: {@code { field: value, ... }}.
+         */
+        MATCH_PATTERN
     }
 
     private record Open(Token token, int index, BraceKind kind) {
@@ -162,7 +190,6 @@ final class CaretContext {
         }
     }
 
-    /** Classifies the brace that comes after the tokens in {@link #before}. */
     private BraceKind classifyBrace() {
         if (before.isEmpty()) {
             return BraceKind.BLOCK;
@@ -170,13 +197,22 @@ final class CaretContext {
         Token previous = before.get(before.size() - 1);
         switch (previous.getType()) {
             case Mvel3Lexer.RPAREN:
-                return isTargetBlockHeader(before.size() - 1) ? BraceKind.TARGET_BLOCK : BraceKind.BLOCK;
+                int headerKind = blockHeaderKeyword(before.size() - 1);
+                if (headerKind == Mvel3Lexer.WITH || headerKind == Mvel3Lexer.MODIFY) {
+                    return BraceKind.TARGET_BLOCK;
+                }
+                if (headerKind == Mvel3Lexer.MATCH_KW) {
+                    return BraceKind.MATCH_OUTER;
+                }
+                return BraceKind.BLOCK;
             case Mvel3Lexer.ARROW, Mvel3Lexer.SEMI, Mvel3Lexer.RBRACE, Mvel3Lexer.COLON,
                  Mvel3Lexer.ELSE, Mvel3Lexer.TRY, Mvel3Lexer.DO, Mvel3Lexer.FINALLY,
                  Mvel3Lexer.STATIC, Mvel3Lexer.GT:
                 return BraceKind.BLOCK;
             case Mvel3Lexer.LBRACE:
-                // a block in a block, or an initializer in an initializer
+                if (!open.isEmpty() && open.peek().kind() == BraceKind.MATCH_OUTER) {
+                    return BraceKind.MATCH_PATTERN;
+                }
                 return open.isEmpty() || open.peek().kind() != BraceKind.VALUE ? BraceKind.BLOCK : BraceKind.VALUE;
             default:
                 if (Tokens.isName(previous.getType())) {
@@ -186,14 +222,12 @@ final class CaretContext {
         }
     }
 
-    /** Whether the {@code )} at the index closes the header of {@code with (...)} or {@code modify (...)}. */
-    private boolean isTargetBlockHeader(int closingParenIndex) {
+    private int blockHeaderKeyword(int closingParenIndex) {
         int openingParen = matchingOpen(closingParenIndex);
         if (openingParen < 1) {
-            return false;
+            return -1;
         }
-        int keyword = before.get(openingParen - 1).getType();
-        return keyword == Mvel3Lexer.WITH || keyword == Mvel3Lexer.MODIFY;
+        return before.get(openingParen - 1).getType();
     }
 
     /** The index in {@link #before} of the bracket that the closing bracket at the index matches, or -1. */
@@ -575,6 +609,21 @@ final class CaretContext {
         }
         return null;
     }
+
+    MatchPosition matchPosition() {
+        if (insideCommentOrString || open.isEmpty()) {
+            return null;
+        }
+        Open innermost = open.peek();
+        if (innermost.kind() == BraceKind.MATCH_PATTERN) {
+            return MatchPosition.FIELD_VALUE;
+        }
+        if (innermost.kind() == BraceKind.MATCH_OUTER && previousTokenType() == Mvel3Lexer.RBRACE) {
+            return MatchPosition.AFTER_PATTERN;
+        }
+        return null;
+    }
+
 
     /**
      * The text that closes every bracket that is open at the given offset, innermost first.
