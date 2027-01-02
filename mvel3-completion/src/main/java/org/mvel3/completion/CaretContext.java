@@ -44,7 +44,11 @@ final class CaretContext {
 
     enum MatchPosition {
         /**
-         * Inside the inner braces: {@code { field: <here>, ... }}.
+         * At a field-name position: {@code { <here>, ... }} or {@code { name: "Ann", <here> }}.
+         */
+        FIELD_NAME,
+        /**
+         * At a field-value position: {@code { field: <here>, ... }}.
          */
         FIELD_VALUE,
         /**
@@ -616,12 +620,55 @@ final class CaretContext {
         }
         Open innermost = open.peek();
         if (innermost.kind() == BraceKind.MATCH_PATTERN) {
+            int prev = previousTokenType();
+            if (prev == Mvel3Lexer.LBRACE || prev == Mvel3Lexer.COMMA) {
+                return MatchPosition.FIELD_NAME;
+            }
             return MatchPosition.FIELD_VALUE;
         }
         if (innermost.kind() == BraceKind.MATCH_OUTER && previousTokenType() == Mvel3Lexer.RBRACE) {
             return MatchPosition.AFTER_PATTERN;
         }
         return null;
+    }
+
+    /**
+     * The expression between {@code match(} and {@code )} — the target whose type determines
+     * the field names offered. Returns null when not inside a match pattern.
+     */
+    String matchTargetExpression() {
+        for (Open opened : open) {
+            if (opened.kind() == BraceKind.MATCH_OUTER) {
+                int outerBraceIndex = opened.index();
+                int closingParen    = outerBraceIndex - 1;
+                int openingParen    = matchingOpen(closingParen);
+                if (openingParen < 0) {
+                    return null;
+                }
+                return textBetween(before.get(openingParen).getStopIndex() + 1,
+                                   before.get(closingParen).getStartIndex());
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The offset where the {@code match} keyword of the enclosing match expression starts,
+     * for building a scope query. Returns -1 when not inside a match expression.
+     */
+    int matchStartOffset() {
+        for (Open opened : open) {
+            if (opened.kind() == BraceKind.MATCH_OUTER) {
+                int outerBraceIndex = opened.index();
+                int closingParen    = outerBraceIndex - 1;
+                int openingParen    = matchingOpen(closingParen);
+                if (openingParen < 1) {
+                    return -1;
+                }
+                return offsetOf(before.get(openingParen - 1).getStartIndex());
+            }
+        }
+        return -1;
     }
 
 

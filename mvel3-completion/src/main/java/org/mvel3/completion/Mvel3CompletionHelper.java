@@ -226,7 +226,7 @@ public class Mvel3CompletionHelper {
     private List<CompletionItem> words(String text, CaretContext caret, ImportableTypes importable) {
         CaretContext.MatchPosition matchPos = caret.matchPosition();
         if (matchPos != null) {
-            return matchPatternCompletions(matchPos);
+            return matchPatternCompletions(text, caret, matchPos);
         }
 
         Map<String, CompletionItem> items = new LinkedHashMap<>();
@@ -431,9 +431,19 @@ public class Mvel3CompletionHelper {
         return item;
     }
 
-    private static List<CompletionItem> matchPatternCompletions(CaretContext.MatchPosition position) {
+    private List<CompletionItem> matchPatternCompletions(String text, CaretContext caret, CaretContext.MatchPosition position) {
         List<CompletionItem> items = new ArrayList<>();
         switch (position) {
+            case FIELD_NAME -> {
+                String target = caret.matchTargetExpression();
+                if (target != null) {
+                    int    matchStart = caret.matchStartOffset();
+                    String access     = "(" + target + ").";
+                    scopeAt(text, caret, matchStart, access, matchStart)
+                            .filter(scope -> !scope.isType())
+                            .ifPresent(scope -> items.addAll(new MemberItems(typeSolver()).propertiesOf(scope.valueType())));
+                }
+            }
             case FIELD_VALUE -> {
                 items.add(createCompletionItem("prefix", CompletionItemKind.Keyword));
                 items.add(createCompletionItem("matches", CompletionItemKind.Keyword));

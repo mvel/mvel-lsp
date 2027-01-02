@@ -55,6 +55,40 @@ class MatchCompletionTest {
         assertThat(labels).doesNotContain("match");
     }
 
+    // ---- field name completion from match target type ----------------------------------------
+
+    @Test
+    void atFieldName_offersTargetTypeProperties() {
+        List<String> labels = labelsAt(inClinic(
+                "match(patient) { { <caret> } }"));
+
+        assertThat(labels).contains("name", "age", "address");
+    }
+
+    @Test
+    void atFieldName_afterComma_offersTargetTypeProperties() {
+        List<String> labels = labelsAt(inClinic(
+                "match(patient) { { name: \"Ann\", <caret> } }"));
+
+        assertThat(labels).contains("name", "age", "address");
+    }
+
+    @Test
+    void atFieldName_withExpression_offersResolvedTypeProperties() {
+        List<String> labels = labelsAt(inClinic(
+                "match(patient.address) { { <caret> } }"));
+
+        assertThat(labels).contains("city");
+    }
+
+    @Test
+    void atFieldName_doesNotOfferPrefixOrMatches() {
+        List<String> labels = labelsAt(inClinic(
+                "match(patient) { { <caret> } }"));
+
+        assertThat(labels).doesNotContain("prefix", "matches");
+    }
+
     // ---- predicate completions inside field values -------------------------------------------
 
     @Test
